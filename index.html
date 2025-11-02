@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Escuelita Bíblica</title>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-storage-compat.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Estilos -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        body { 
+            font-family: 'Open Sans', sans-serif; 
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); 
+            padding-bottom: 80px; 
+            margin: 0;
+            scroll-behavior: smooth;
+        }
+        .title-font { font-family: 'Fredoka One', cursive; }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-btn {
+            width: 44px;
+            height: 44px;
+            font-size: 1.2rem;
+            color: #6c757d;
+        }
+        .header-btn i.fa-sync-alt { animation: spin 2s linear infinite; }
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: white; box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            display: flex; justify-content: space-around; align-items: center;
+            padding: 8px 0; z-index: 1000;
+        }
+        .nav-btn {
+            display: flex; flex-direction: column; align-items: center; color: #666;
+            font-size: 0.75rem; padding: 10px 12px; border-radius: 12px; transition: all 0.2s; min-width: 60px;
+        }
+        .nav-btn.active { color: #ff6b6b; background: #ffe5e5; transform: scale(1.05); }
+        .nav-btn i { font-size: 1.5rem; margin-bottom: 4px; }
+        .fab-home {
+            position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%);
+            width: 64px; height: 64px; border-radius: 50%;
+            background: #ff6b6b; color: white; font-size: 1.8rem;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 6px 16px rgba(255,107,107,0.4); z-index: 1100;
+        }
+        .fab-admin {
+            position: fixed; bottom: 90px; right: 20px;
+            width: 56px; height: 56px; border-radius: 50%;
+            background: #4ecdc4; color: white; font-size: 1.4rem;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 1000;
+        }
+        .fab-stats {
+            position: fixed; bottom: 160px; right: 20px;
+            width: 56px; height: 56px; border-radius: 50%;
+            background: #ffd93d; color: white; font-size: 1.4rem;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 1000;
+            display: none;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .section { display: none; padding: 16px; }
+        .section.active { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        /* Quiz Styles */
+        .quiz-option { 
+            transition: all 0.3s; 
+            border: 2px solid #ddd; 
+            padding: 12px; 
+            border-radius: 12px; 
+            margin: 8px 0; 
+            cursor: pointer; 
+            background-color: white;
+        }
+        .quiz-option.correct {
+            background-color: #d1fae5;
+            border-color: #10b981;
+            animation: pulse-green 0.5s;
+        }
+        .quiz-option.incorrect {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+            animation: shake 0.5s;
+        }
+        .quiz-option.disabled {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+        @keyframes pulse-green { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+
+        .level-btn { transition: all 0.2s; }
+        .level-btn.active { background: #ffd93d; color: black; }
+        .card { background: white; border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .verse { background: #e8f5e9; border-left: 5px solid #66bb6a; padding: 12px; font-weight: 600; }
+        .date-header { background: #fff; padding: 10px; border-radius: 12px; margin-bottom: 12px; font-weight: 600; text-align: center; display: flex; justify-content: space-between; align-items: center; }
+        .daily-devotional { background: linear-gradient(135deg, #ffd93d, #ff9ff3); color: white; padding: 20px; border-radius: 16px; text-align: center; margin: 16px 0; box-shadow: 0 6px 20px rgba(255, 159, 243, 0.4); }
+        .devotional-audio-btn {
+            background: rgba(255,255,255,0.3);
+            border: 2px solid white;
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin: 16px auto 0 auto;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .devotional-audio-btn:hover { transform: scale(1.1); }
+        .devotional-audio-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.5);
+        }
+        .admin-panel { display: none; padding: 16px; background: #f0f8ff; border-radius: 16px; margin: 16px; }
+        .admin-panel.active { display: block; }
+        .loading { color: #4ecdc4; font-weight: bold; text-align: center; margin: 40px; font-size: 1.2rem; }
+        .asistencia-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; background: white; border-radius: 8px; margin: 4px 0; }
+        .live-badge { position: fixed; top: 16px; right: 16px; background: #4ade80; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; z-index: 1000; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        .stats-chart { height: 200px; }
+        .premio-icon { font-size: 2.5rem; animation: bounce 1s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        details > summary { list-style: none; }
+        details > summary::-webkit-details-marker { display: none; }
+        details[open] summary i { transform: rotate(180deg); }
+
+        .scroll-container {
+            overflow-x: auto;
+            white-space: nowrap;
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .scroll-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        .submenu-container {
+            overflow-x: auto;
+            white-space: nowrap;
+            padding: 4px 0 12px 0;
+            margin-bottom: 12px;
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+        .submenu-container::-webkit-scrollbar {
+            display: none; /* Hide scrollbar for Chrome, Safari and Opera */
+        }
+        .submenu-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #f1f5f9;
+            color: #475569;
+            font-weight: 600;
+            margin-right: 8px;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .submenu-btn:hover {
+            background-color: #e2e8f0;
+        }
+        
+        /* Peliculas Section Styles */
+        .movie-poster-round-wrapper {
+            display: inline-block;
+            text-align: center;
+            width: 100px;
+            flex-shrink: 0;
+            vertical-align: top;
+        }
+        .movie-poster-round-wrapper a {
+            display: block;
+        }
+        .movie-poster-round {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: transform 0.2s;
+            margin-bottom: 8px;
+        }
+        .movie-poster-round-wrapper:hover .movie-poster-round {
+            transform: scale(1.08);
+        }
+        .movie-poster-round-wrapper p {
+            font-size: 0.75rem; /* 12px */
+            line-height: 1rem; /* 16px */
+            font-weight: 600;
+            color: #334155;
+            white-space: normal;
+        }
+
+        .movie-scroll-item {
+            width: 100px;
+            flex-shrink: 0;
+        }
+        .movie-poster-aspect {
+            position: relative;
+            width: 100%;
+            padding-top: 150%; /* 2:3 aspect ratio */
+        }
+        .movie-poster-aspect > .movie-poster-card {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .movie-poster-card {
+            display: block;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.2s ease-in-out;
+        }
+        .movie-poster-card:hover {
+            transform: scale(1.05);
+            z-index: 10;
+        }
+        .movie-poster-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .movie-poster-card .overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(0,0,0,0) 60%, rgba(0,0,0,0.8) 100%);
+        }
+        .movie-poster-card .title {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 0.75rem;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            font-size: 0.875rem;
+        }
+        .admin-movie-controls {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            z-index: 20;
+            display: flex;
+            gap: 0.25rem;
+        }
+        .admin-movie-controls button {
+            width: 1.75rem; /* 28px */
+            height: 1.75rem;
+            border-radius: 9999px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            transition: background-color 0.2s;
+        }
+        .admin-movie-controls .edit-btn { background-color: #f59e0b; }
+        .admin-movie-controls .edit-btn:hover { background-color: #d97706; }
+        .admin-movie-controls .delete-btn { background-color: #ef4444; }
+        .admin-movie-controls .delete-btn:hover { background-color: #dc2626; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div class="live-badge">EN VIVO</div>
+    <div id="loading" class="loading"><i class="fas fa-wifi"></i> Conectando...</div>
+
+    <header class="bg-white shadow-md p-4 text-center sticky top-0 z-20">
+        <button id="reload-btn" class="header-btn" title="Forzar actualización"><i class="fas fa-sync-alt"></i></button>
+        <div class="text-center">
+            <h1 class="title-font text-2xl text-[#ff6b6b]">Escuelita Bíblica</h1>
+            <p class="text-sm text-gray-600">¡Crece con Jesús!</p>
+        </div>
+        <div class="header-btn"></div> <!-- Placeholder for alignment -->
+    </header>
+
+    <main class="container mx-auto" id="main-content" style="display: none;">
+        <section id="home" class="section active text-center py-8">
+            <h2 class="title-font text-3xl mb-6 text-[#4ecdc4]">¡Bienvenidos!</h2>
+            <div class="daily-devotional">
+                <p class="text-xl font-bold title-font" id="home-title">Devocional del Día</p>
+                <div id="daily-devotional-text" class="text-md mt-4 whitespace-pre-line text-left">Cargando...</div>
+                <button id="devotional-audio-btn" class="devotional-audio-btn" disabled>
+                    <i class="fas fa-play-circle"></i>
+                </button>
+            </div>
+            <p class="mt-8 text-lg" id="home-message">Elige una sección para empezar</p>
+        </section>
+
+        <section id="clases" class="section">
+            <h2 class="title-font text-2xl text-[#ff6b6b] mb-4">Clases Bíblicas</h2>
+            <div id="clases-submenu" class="submenu-container"></div>
+            <div id="clases-list"></div>
+        </section>
+        
+        <section id="quiz" class="section">
+            <h2 class="title-font text-2xl mb-4 text-[#a0e7e5]">Quiz Bíblico</h2>
+            <div class="flex gap-2 mb-4 flex-wrap justify-center" id="quiz-levels"></div>
+            <div id="quiz-container" class="card"></div>
+        </section>
+        
+        <section id="peliculas" class="section">
+            <h2 class="title-font text-2xl text-[#c7f9cc] mb-4">Películas</h2>
+            <div class="relative mb-4">
+                <input type="search" id="movie-search-input" placeholder="Buscar películas..." class="w-full p-3 pl-10 border rounded-full bg-white shadow-sm focus:ring-2 focus:ring-[#c7f9cc] focus:outline-none">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+            </div>
+            
+            <h3 id="peliculas-destacadas-title" class="title-font text-xl text-gray-700 mb-2">Destacadas</h3>
+            <div id="peliculas-destacadas-grid" class="scroll-container flex space-x-4 pb-4"></div>
+            
+            <h3 id="peliculas-categoria-title" class="title-font text-xl text-gray-700 mt-4 mb-2">Clásicos Infantiles</h3>
+            <div id="peliculas-categoria-grid" class="scroll-container flex gap-1 pb-4"></div>
+
+            <h3 id="peliculas-catalogo-title" class="title-font text-xl text-gray-700 mt-4 mb-2">Catálogo Completo</h3>
+            <div id="peliculas-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-1"></div>
+        </section>
+
+        <section id="asistencia" class="section">
+            <h2 class="title-font text-2xl mb-4 text-[#ff9ff3]">Asistencia</h2>
+            <div class="date-header">
+                <button id="prev-date-btn"><i class="fas fa-chevron-left"></i></button>
+                <span id="current-date"></span>
+                <button id="next-date-btn"><i class="fas fa-chevron-right"></i></button>
+            </div>
+            <div id="asistencia-controls">
+                <input type="text" id="nuevo-alumno" placeholder="Nombre del niño" class="w-full p-3 border rounded-lg my-3"/>
+                <button id="add-alumno-btn" class="bg-[#ff9ff3] text-white px-4 py-2 rounded-lg w-full">+ Añadir</button>
+            </div>
+            <div id="asistencia-list" class="mt-4 space-y-2"></div>
+        </section>
+        <section id="estadisticas" class="section"><h2 class="title-font text-2xl mb-4 text-[#ffd93d]">Estadísticas</h2><div class="card p-4"><canvas id="chart-asistencia" class="stats-chart"></canvas><div id="stats-summary" class="mt-4 text-center grid grid-cols-3 gap-2"></div></div><div class="card mt-4 text-center"><h3 class="text-xl font-bold text-[#ffd93d] title-font">Niño Estrella de la Semana</h3><div id="premio-semanal" class="mt-4 text-lg"></div></div></section>
+
+        <div id="admin-panel" class="admin-panel">
+            <h3 class="title-font text-xl mb-4 text-[#4ecdc4]">Panel de Administración</h3>
+            <div class="bg-white p-4 rounded-lg mb-4">
+                <h4 class="font-bold mb-2">Pantalla Principal</h4>
+                <input id="home-title-edit" placeholder="Título del Devocional" class="w-full p-2 border rounded mb-2"/>
+                <textarea id="devotional-text-edit" placeholder="Contenido del devocional" class="w-full p-2 border rounded mb-2 h-40"></textarea>
+                <input id="home-message-edit" placeholder="Mensaje corto" class="w-full p-2 border rounded mb-2"/>
+                
+                <div class="mt-4 pt-4 border-t">
+                    <h5 class="font-semibold mb-2 text-gray-700">Audio del Devocional</h5>
+                    <label for="audio-url-edit" class="text-sm text-gray-600 block mb-1">Opción 1: Pegar URL de audio o radio</label>
+                    <input id="audio-url-edit" type="url" placeholder="https://... URL del audio o radio" class="w-full p-2 border rounded mb-3"/>
+                    
+                    <label for="audio-upload-input" class="text-sm text-gray-600 block mb-1">Opción 2: Subir archivo de audio</label>
+                    <input id="audio-upload-input" type="file" accept="audio/*" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"/>
+                    <p id="upload-status" class="text-sm text-center mt-2 h-4"></p>
+
+                    <label class="text-sm text-gray-600 block mb-1 mt-3">Opción 3: Generar audio con IA y descargarlo</label>
+                    <button id="generate-and-download-audio-btn" class="w-full bg-teal-500 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2">
+                        <i class="fas fa-microphone-alt"></i> Generar y Descargar
+                    </button>
+                </div>
+
+                <div class="flex gap-2 mt-4">
+                    <button id="save-home-btn" class="flex-1 bg-green-500 text-white px-4 py-2 rounded-lg">Guardar</button>
+                    <button id="generate-devotional-btn" class="flex-1 bg-blue-500 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2"><i class="fas fa-magic"></i> IA (Texto)</button>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-lg mb-4"><h4 class="font-bold mb-2">Clases</h4><div class="flex gap-2 mb-2"><button id="add-clase-btn" class="flex-1 bg-[#ffd93d] text-white px-4 py-2 rounded-lg">+ Nueva</button><button id="add-clase-ai-btn" class="flex-1 bg-blue-500 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2"><i class="fas fa-magic"></i> IA</button></div><div id="admin-clases-list" class="space-y-2"></div></div>
+            <div class="bg-white p-4 rounded-lg mb-4"><h4 class="font-bold mb-2">Películas</h4><button id="add-pelicula-btn" class="bg-[#c7f9cc] text-black px-4 py-2 rounded-lg w-full mb-2 font-semibold">+ Película</button><div id="admin-peliculas-list" class="space-y-2"></div></div>
+            <div class="bg-white p-4 rounded-lg mb-4">
+                <h4 class="font-bold mb-2">Configuración de Películas</h4>
+                <label class="block text-sm font-medium text-gray-700">Título Sección 1 (Destacadas)</label>
+                <input id="movie-title1-edit" type="text" class="w-full p-2 border rounded mt-1 mb-3"/>
+
+                <label class="block text-sm font-medium text-gray-700">Título Sección 2 (Categoría)</label>
+                <input id="movie-title2-edit" type="text" class="w-full p-2 border rounded mt-1 mb-1"/>
+                <label class="block text-sm font-medium text-gray-700">Categoría para Sección 2</label>
+                <input id="movie-category2-edit" type="text" placeholder="Ej: Disney" class="w-full p-2 border rounded mt-1 mb-3"/>
+
+                <label class="block text-sm font-medium text-gray-700">Título Sección 3 (Catálogo)</label>
+                <input id="movie-title3-edit" type="text" class="w-full p-2 border rounded mt-1 mb-3"/>
+                
+                <button id="save-movies-config-btn" class="w-full bg-green-500 text-white px-4 py-2 rounded-lg">Guardar Configuración</button>
+            </div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <button class="nav-btn" data-section="clases"><i class="fas fa-book-open"></i><span>Clases</span></button>
+        <button class="nav-btn" data-section="quiz"><i class="fas fa-question-circle"></i><span>Quiz</span></button>
+        <button class="nav-btn" data-section="asistencia"><i class="fas fa-clipboard-list"></i><span>Asistencia</span></button>
+        <button class="nav-btn" data-section="peliculas"><i class="fas fa-film"></i><span>Películas</span></button>
+    </nav>
+
+    <button class="fab-home" data-section="home"><i class="fas fa-home"></i></button>
+    <button id="admin-btn" class="fab-admin"><i class="fas fa-user-shield"></i></button>
+    <button id="stats-btn" class="fab-stats" data-section="estadisticas" title="Estadísticas"><i class="fas fa-chart-bar"></i></button>
+
+    <div id="admin-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4">
+        <div class="bg-white p-6 rounded-xl max-w-xs w-full">
+            <h3 class="title-font text-xl mb-4">Acceso Admin</h3>
+            <div id="admin-login-view"><input type="password" id="admin-pass" placeholder="Contraseña" class="w-full p-3 border rounded-lg mb-3"/><div class="flex gap-2"><button id="login-btn" class="flex-1 bg-[#4ecdc4] text-white py-2 rounded-lg">Entrar</button><button id="cancel-login-btn" class="flex-1 bg-gray-400 text-white py-2 rounded-lg">Cancelar</button></div></div>
+            <div id="admin-logout-view" class="hidden"><div class="flex gap-2"><button id="logout-btn" class="flex-1 bg-red-500 text-white py-2 rounded-lg">Salir</button><button id="close-admin-modal-btn" class="flex-1 bg-gray-400 text-white py-2 rounded-lg">Cerrar</button></div></div>
+        </div>
+    </div>
+    
+    <div id="gemini-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4">
+        <div class="bg-white p-6 rounded-xl max-w-sm w-full shadow-2xl">
+            <h3 class="title-font text-xl mb-4 text-[#4ecdc4]">Generar Clase con IA</h3>
+            <p class="text-sm text-gray-600 mb-4">Escribe un tema bíblico (ej: David y Goliat) y la IA creará una lección completa.</p>
+            <input id="gemini-topic" type="text" placeholder="Tema de la clase" class="w-full p-3 border rounded-lg mb-3" />
+            <p id="gemini-error" class="text-red-500 text-sm mb-3 hidden"></p>
+            <div class="flex gap-2">
+                <button id="gemini-generate-btn" class="flex-1 bg-gradient-to-r from-[#4ecdc4] to-[#55efc4] text-white py-2 rounded-lg flex items-center justify-center">Generar</button>
+                <button id="gemini-cancel-btn" class="flex-1 bg-gray-400 text-white py-2 rounded-lg">Cancelar</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="winner-overlay" class="fixed inset-0 bg-gradient-to-br from-yellow-300 to-red-400 flex-col justify-center items-center text-white text-3xl z-[9999] text-center p-5 hidden">
+        <h1 class="title-font text-6xl animate-pulse">¡FELICITACIONES!</h1>
+        <p id="winner-name" class="mt-8 text-5xl font-bold"></p>
+        <p class="mt-4 text-6xl premio-icon">🏆</p>
+        <p id="winner-count" class="mt-4 text-2xl"></p>
+        <button id="close-winner-btn" class="mt-12 bg-white text-[#ff6b6b] px-10 py-4 rounded-full text-2xl font-bold shadow-lg">Cerrar</button>
+    </div>
+
+    <audio id="main-audio-player"></audio>
+
+
+<script type="module">
+    import { GoogleGenAI, Type, Modality } from "https://aistudiocdn.com/@google/genai@^1.28.0";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCTtMNKI8VQ6h3V6T4h2z7GTKF-1rzetfM",
+        authDomain: "escuelita-biblica-2025.firebaseapp.com",
+        projectId: "escuelita-biblica-2025",
+        storageBucket: "escuelita-biblica-2025.appspot.com",
+        messagingSenderId: "679452231410",
+        appId: "1:679452231410:web:cd80f5131ef617a92b626b"
+    };
+
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.firestore();
+    const storage = firebase.storage();
+
+    const DATA_VERSION = 8;
+    const ADMIN_PASS = "escuelita2025";
+    const defaultData = {
+        home: { 
+            title: "Devocional del Día", 
+            devotional: "¡Bienvenido a la Escuelita Bíblica! Usa el panel de administración para generar el devocional de hoy con IA.", 
+            message: "¡Aprende con Jesús!", 
+            audioUrl: null,
+            movieSection1Title: "Destacadas",
+            movieSection2Title: "Clásicos Infantiles",
+            movieSection2Category: "Disney",
+            movieSection3Title: "Catálogo Completo"
+        },
+        clases: [
+            // 50 CLASES
+            { titulo: "La Creación", oracionInicio: "Querido Dios, gracias por crear el hermoso mundo que vemos. Amén.", historia: "En el principio, todo estaba oscuro. Dios dijo '¡Hágase la luz!' y hubo luz. Durante seis días, creó el cielo, la tierra, el sol, la luna, las plantas, los animales y finalmente, a las primeras personas, Adán y Eva.", explicacion: "Dios es tan poderoso y amoroso que creó todo lo que existe. Hizo un mundo perfecto para que lo cuidáramos y disfrutáramos.", versiculo: "En el principio creó Dios los cielos y la tierra. (Génesis 1:1)", preguntas: ["¿Qué fue lo primero que creó Dios?", "¿Cuántos días tardó Dios en crear todo?", "¿A quiénes creó al final?"], actividades: ["Dibujar tu animal favorito que Dios creó.", "Salir al patio y encontrar 5 cosas diferentes que Dios hizo."], oracionFinal: "Gracias, Dios, por la creación. Ayúdanos a cuidar de tu mundo. Amén." },
+            { titulo: "Adán y Eva", oracionInicio: "Papá Dios, gracias por hacernos. Ayúdanos a obedecerte siempre. Amén.", historia: "Dios puso a Adán y Eva en un jardín hermoso llamado Edén. Les dijo que podían comer de todos los árboles, menos de uno. Una serpiente astuta los engañó y comieron del fruto prohibido.", explicacion: "Es importante obedecer a Dios porque Él sabe qué es lo mejor para nosotros. Aunque a veces nos equivoquemos, Dios siempre nos ama.", versiculo: "Mas la serpiente era astuta, más que todos los animales del campo. (Génesis 3:1)", preguntas: ["¿Cómo se llamaba el jardín?", "¿Qué les dijo Dios que no hicieran?", "¿Quién los engañó?"], actividades: ["Hacer una serpiente con plastilina.", "Dibujar el Jardín del Edén con todos sus árboles y animales."], oracionFinal: "Señor, perdona cuando no obedecemos. Ayúdanos a escucharte. Amén." },
+            { titulo: "Caín y Abel", oracionInicio: "Señor, ayúdanos a tener un corazón bueno y a amar a nuestros hermanos. Amén.", historia: "Caín y Abel eran los hijos de Adán y Eva. Ambos le dieron una ofrenda a Dios, pero a Dios le agradó más la de Abel. Caín se enojó mucho y lastimó a su hermano.", explicacion: "Dios mira nuestro corazón. Debemos dar siempre lo mejor y no sentir envidia de los demás. El enojo puede llevarnos a hacer cosas malas.", versiculo: "Si bien hicieres, ¿no serás enaltecido? (Génesis 4:7)", preguntas: ["¿Cómo se llamaban los hermanos?", "¿Por qué se enojó Caín?", "¿Qué debemos hacer en lugar de enojarnos?"], actividades: ["Hacer un corazón de papel y decorarlo con cosas que a Dios le gustan.", "Darle un abrazo a un amigo o hermano."], oracionFinal: "Padre, guarda nuestro corazón del enojo y la envidia. Ayúdanos a amar. Amén." },
+            { titulo: "El Arca de Noé", oracionInicio: "Señor, gracias por tu protección. Ayúdanos a confiar en ti como lo hizo Noé. Amén.", historia: "La gente en el mundo se estaba portando muy mal. Dios le dijo a un hombre bueno llamado Noé que construyera un arca gigante, un barco enorme, para salvar a su familia y a dos animales de cada especie de un gran diluvio.", explicacion: "Noé obedeció a Dios aunque parecía una idea extraña. Dios siempre cuida y protege a los que confían en Él y le obedecen.", versiculo: "Y pondré mi arco en las nubes, el cual será por señal de pacto entre mí y la tierra. (Génesis 9:13)", preguntas: ["¿Cómo se llamaba el hombre bueno?", "¿Qué construyó?", "¿A quiénes salvó en el arca?"], actividades: ["Construir una pequeña arca con una caja de cartón.", "Jugar a nombrar parejas de animales."], oracionFinal: "Gracias, Dios, por el arcoíris y tu promesa de cuidarnos. Amén." },
+            { titulo: "La Torre de Babel", oracionInicio: "Señor, ayúdanos a trabajar juntos con humildad y a darte la gloria a Ti en todo lo que hacemos. Amén.", historia: "Después del diluvio, todas las personas hablaban el mismo idioma. Se volvieron orgullosos y decidieron construir una torre tan alta que llegara hasta el cielo para hacerse famosos. A Dios no le gustó su orgullo, así que confundió sus idiomas. Como no podían entenderse, dejaron de construir y se dispersaron por toda la tierra.", explicacion: "Dios quiere que seamos humildes y que no intentemos ser más importantes que Él. El orgullo nos separa, pero la humildad nos une bajo el amor de Dios.", versiculo: "El temor de Jehová es enseñanza de sabiduría; Y a la honra precede la humildad. (Proverbios 15:33)", preguntas: ["¿Qué querían construir las personas?", "¿Por qué querían hacerlo?", "¿Qué hizo Dios para detenerlos?"], actividades: ["Construir la torre más alta posible con bloques o legos.", "Intentar dar instrucciones a un amigo usando solo gestos, sin hablar."], oracionFinal: "Padre, quita todo orgullo de nuestro corazón. Que todo lo que hagamos sea para honrarte a Ti. Amén." },
+            { titulo: "Abraham, el Amigo de Dios", oracionInicio: "Dios, gracias por tus promesas. Ayúdanos a obedecerte aunque no entendamos todo. Amén.", historia: "Dios le dijo a Abraham que dejara su casa y fuera a una nueva tierra. Le prometió que tendría una familia tan grande como las estrellas del cielo. Abraham obedeció y confió en Dios, y se convirtió en el padre de una gran nación.", explicacion: "Dios tiene planes maravillosos para nosotros. Cuando confiamos y obedecemos, Él cumple sus promesas.", versiculo: "Y creyó a Jehová, y le fue contado por justicia. (Génesis 15:6)", preguntas: ["¿Qué le pidió Dios a Abraham?", "¿Qué le prometió?", "¿Por qué es Abraham un ejemplo?"], actividades: ["Dibujar un cielo lleno de estrellas.", "Hacer una maleta de papel y dibujar lo que llevarías en un viaje."], oracionFinal: "Señor, gracias por ser fiel. Ayúdanos a confiar siempre en tus promesas. Amén." },
+            { titulo: "José y sus Hermanos", oracionInicio: "Padre, ayúdanos a perdonar a quienes nos lastiman, así como José perdonó a sus hermanos. Amén.", historia: "José tenía muchos hermanos que le tenían envidia y lo vendieron como esclavo. A pesar de muchas dificultades, José siempre confió en Dios y llegó a ser un gobernante muy importante en Egipto. Años después, perdonó a sus hermanos y salvó a su familia del hambre.", explicacion: "Aunque pasen cosas malas, Dios puede usarlas para un bien mayor. El perdón es muy importante y nos libera del enojo.", versiculo: "Vosotros pensasteis mal contra mí, mas Dios lo encaminó a bien. (Génesis 50:20)", preguntas: ["¿Qué le hicieron sus hermanos a José?", "¿En qué se convirtió José?", "¿Qué hizo José cuando vio a sus hermanos de nuevo?"], actividades: ["Hacer una túnica de colores con papel y crayones.", "Representar la escena del perdón entre José y sus hermanos."], oracionFinal: "Dios, gracias porque tienes un plan bueno. Danos un corazón que sepa perdonar. Amén." },
+            { titulo: "Moisés Bebé en el Río", oracionInicio: "Gracias, Dios, por protegernos desde que somos pequeños. Amén.", historia: "Un rey malo en Egipto ordenó que lastimaran a todos los bebés israelitas. La mamá de Moisés lo escondió en una canasta y la puso en el río Nilo para salvarlo. La hija del Faraón lo encontró y lo cuidó como a su propio hijo.", explicacion: "Dios tiene un plan para cada uno de nosotros, incluso desde antes de nacer. Él nos cuida y nos protege de maneras asombrosas.", versiculo: "Porque tú formaste mis entrañas; Tú me hiciste en el vientre de mi madre. (Salmo 139:13)", preguntas: ["¿Por qué estaba Moisés en peligro?", "¿Cómo lo salvó su mamá?", "¿Quién lo encontró?"], actividades: ["Hacer una canasta con papel de construcción.", "Jugar con barquitos de papel en un recipiente con agua."], oracionFinal: "Señor, gracias por el regalo de la vida y por cuidarnos siempre. Amén." },
+            { titulo: "Moisés y la Zarza Ardiente", oracionInicio: "Señor, ayúdanos a escuchar tu voz y a ser valientes para hacer lo que nos pides. Amén.", historia: "Moisés era un pastor. Un día, vio una zarza que ardía con fuego pero no se quemaba. Dios le habló desde la zarza y le dijo que Él lo enviaría a Egipto para liberar a su pueblo de la esclavitud.", explicacion: "Dios nos llama a hacer cosas importantes para Él. A veces podemos sentir miedo, pero Él nos promete que estará con nosotros para ayudarnos.", versiculo: "Dijo Dios a Moisés: YO SOY EL QUE SOY. (Éxodo 3:14)", preguntas: ["¿Qué vio Moisés que era tan especial?", "¿Quién le habló desde la zarza?", "¿Cuál fue la misión que Dios le dio?"], actividades: ["Pintar una zarza ardiente con colores rojo, naranja y amarillo.", "Jugar a 'Simón dice' para practicar la obediencia."], oracionFinal: "Dios, aquí estoy. Úsame para tus planes y dame la fuerza para obedecerte. Amén." },
+            { titulo: "Moisés y el Mar Rojo", oracionInicio: "Señor Todopoderoso, gracias porque para ti no hay nada imposible. Ayúdanos a confiar en tu poder. Amén.", historia: "El pueblo de Dios, los israelitas, eran esclavos en Egipto. Dios eligió a Moisés para liberarlos. Cuando el ejército del Faraón los persiguió, llegaron al Mar Rojo y no tenían a dónde ir. Pero Dios le dijo a Moisés que levantara su vara, y el mar se abrió en dos, creando un camino seco para que pudieran cruzar.", explicacion: "Dios tiene el poder para hacer milagros increíbles y siempre abrirá un camino para su pueblo cuando parezca que no hay salida. Solo necesitamos confiar y obedecer.", versiculo: "El Señor peleará por vosotros, y vosotros estaréis tranquilos. (Éxodo 14:14)", preguntas: ["¿Quién lideró al pueblo de Dios fuera de Egipto?", "¿Qué gran obstáculo encontraron?", "¿Qué milagro hizo Dios para salvarlos?"], actividades: ["Usar plastilina azul para representar el mar abriéndose.", "Marchar en fila como los israelitas cruzando el mar."], oracionFinal: "Gracias Dios por tu poder y por salvarnos. Creemos que siempre nos cuidarás. Amén." },
+            { titulo: "Los Diez Mandamientos", oracionInicio: "Dios, gracias por tus reglas que nos enseñan a amarte y a amar a los demás. Amén.", historia: "En el Monte Sinaí, Dios le dio a Moisés diez mandamientos o reglas muy importantes escritas en tablas de piedra. Estas reglas nos enseñan cómo amar a Dios sobre todas las cosas y cómo tratar bien a las otras personas.", explicacion: "Los mandamientos de Dios son como una guía para vivir felices y en paz. Nos muestran el camino correcto para agradarle a Él y vivir bien con todos.", versiculo: "Amarás al Señor tu Dios con todo tu corazón, y con toda tu alma, y con todas tus fuerzas. (Deuteronomio 6:5)", preguntas: ["¿Cuántos mandamientos le dio Dios a Moisés?", "¿Dónde los escribió?", "¿Para qué nos sirven los mandamientos?"], actividades: ["Hacer dos tablas de la ley con cartón.", "Hacer un dibujo sobre uno de los mandamientos (ej: honrar a papá y mamá)."], oracionFinal: "Señor, escribe tus leyes en nuestro corazón y ayúdanos a obedecerlas con amor. Amén." },
+            { titulo: "Sansón, el Hombre Fuerte", oracionInicio: "Señor, gracias por los dones que nos das. Ayúdanos a usarlos para tu gloria. Amén.", historia: "Sansón era un hombre muy fuerte porque tenía un pacto con Dios. Su fuerza estaba en su cabello largo. Pero cuando desobedeció a Dios y contó su secreto, perdió su fuerza. Al final, se arrepintió y Dios le dio fuerza una última vez para vencer a sus enemigos.", explicacion: "Nuestra verdadera fuerza viene de Dios. Es importante obedecerlo y usar los talentos que nos da para hacer el bien.", versiculo: "Todo lo puedo en Cristo que me fortalece. (Filipenses 4:13)", preguntas: ["¿De dónde venía la fuerza de Sansón?", "¿Por qué perdió su fuerza?", "¿Qué nos enseña esta historia?"], actividades: ["Jugar a levantar almohadas como si fueran pesas.", "Hacer una cabellera larga con tiras de lana."], oracionFinal: "Padre, ayúdanos a ser fuertes en Ti y a obedecerte siempre. Amén." },
+            { titulo: "David y Goliat", oracionInicio: "Dios, danos la valentía para enfrentar nuestros miedos, sabiendo que Tú estás con nosotros. Amén.", historia: "Goliat era un gigante muy grande y malo que asustaba a todos. David, un joven pastor, no tuvo miedo porque confiaba en Dios. Con una sola piedra y su honda, David venció al gigante.", explicacion: "No importa cuán pequeños seamos o cuán grandes sean nuestros problemas, con la ayuda de Dios podemos ser valientes y vencer cualquier obstáculo.", versiculo: "No temas, porque yo estoy contigo. (Isaías 41:10)", preguntas: ["¿Quién era el gigante?", "¿Qué usó David para vencerlo?", "¿Por qué David no tuvo miedo?"], actividades: ["Hacer una honda con tiras de tela.", "Jugar a derribar una torre de vasos con una pelota pequeña."], oracionFinal: "Señor, gracias porque nos das fuerza y valentía. Contigo no tenemos miedo. Amén." },
+            { titulo: "El Rey Salomón", oracionInicio: "Señor, danos un corazón sabio para tomar buenas decisiones. Amén.", historia: "Cuando Salomón se convirtió en rey, Dios le dijo que pidiera lo que quisiera. En lugar de pedir riquezas o poder, Salomón pidió sabiduría para gobernar bien a su pueblo. A Dios le agradó tanto su petición que lo hizo el rey más sabio y rico de todos.", explicacion: "La sabiduría es más valiosa que el oro. Debemos pedirle a Dios que nos dé sabiduría para entender lo que está bien y lo que está mal.", versiculo: "El principio de la sabiduría es el temor de Jehová. (Proverbios 1:7)", preguntas: ["¿Qué le pidió Salomón a Dios?", "¿Por qué fue una buena petición?", "¿Qué es la sabiduría?"], actividades: ["Hacer una corona de rey con cartulina dorada.", "Jugar a un juego de adivinanzas para ejercitar la mente."], oracionFinal: "Dios, gracias por tu sabiduría. Guíanos cada día para tomar decisiones que te agraden. Amén." },
+            { titulo: "Elías y los Profetas de Baal", oracionInicio: "Dios verdadero, muéstranos tu poder y ayúdanos a confiar solo en Ti. Amén.", historia: "Elías era un profeta de Dios. Desafió a los profetas falsos de un ídolo llamado Baal para ver quién era el Dios verdadero. Ellos oraron a su ídolo y nada pasó. Pero cuando Elías oró a Dios, ¡cayó fuego del cielo y consumió su ofrenda!", explicacion: "Solo hay un Dios verdadero, el Dios de la Biblia. Él es todopoderoso y responde a quienes le buscan de corazón.", versiculo: "Jehová es el Dios, ¡Jehová es el Dios! (1 Reyes 18:39)", preguntas: ["¿A quién desafió Elías?", "¿Qué pasó cuando oró Elías?", "¿Qué demostró este milagro?"], actividades: ["Hacer un altar con bloques.", "Pintar llamas de fuego con los dedos usando pintura roja y amarilla."], oracionFinal: "Señor, Tú eres el único Dios verdadero. Te adoramos y confiamos en Ti. Amén." },
+            { titulo: "Daniel y los Leones", oracionInicio: "Querido Dios, gracias por protegernos del peligro. Danos fe para orar siempre, como Daniel. Amén.", historia: "Unos hombres malos engañaron al rey para que hiciera una ley que prohibía orar a Dios. Daniel amaba tanto a Dios que no dejó de orar. Como castigo, fue arrojado a un foso lleno de leones hambrientos. Pero Dios envió un ángel para cerrar la boca de los leones, y Daniel no sufrió ningún daño.", explicacion: "Es importante orar y hablar con Dios todos los días, sin importar lo que pase. Él escucha nuestras oraciones y protege a los que le son fieles.", versiculo: "Mi Dios envió su ángel, el cual cerró la boca de los leones. (Daniel 6:22)", preguntas: ["¿Por qué fue castigado Daniel?", "¿A dónde lo arrojaron?", "¿Cómo lo salvó Dios?"], actividades: ["Hacer máscaras de leones con platos de papel.", "Jugar a 'estatuas' de leones dormidos mientras alguien ora."], oracionFinal: "Señor, gracias por escuchar nuestras oraciones y por ser nuestro protector. Amén." },
+            { titulo: "Jonás y el Gran Pez", oracionInicio: "Papá Dios, ayúdanos a obedecerte, incluso cuando es difícil. Perdónanos cuando intentamos huir. Amén.", historia: "Dios le pidió a Jonás que fuera a una ciudad llamada Nínive para darles un mensaje, pero Jonás no quiso ir y se escapó en un barco. Dios envió una gran tormenta y, para salvar a los marineros, Jonás fue arrojado al mar. Un pez enorme se lo tragó y estuvo en su vientre por tres días hasta que oró a Dios y prometió obedecer.", explicacion: "No podemos escondernos de Dios, y es mejor obedecerle desde el principio. Él nos da segundas oportunidades porque nos ama.", versiculo: "Pero yo con voz de alabanza te ofreceré sacrificios; pagaré lo que prometí. La salvación es de Jehová. (Jonás 2:9)", preguntas: ["¿A dónde le pidió Dios a Jonás que fuera?", "¿Qué hizo Jonás en lugar de obedecer?", "¿Qué le pasó en el mar?"], actividades: ["Dibujar un pez gigante y una pequeña figura de Jonás adentro.", "Hacer un barco de papel."], oracionFinal: "Dios, gracias por tu paciencia y por darnos otra oportunidad. Ayúdanos a obedecerte con alegría. Amén." },
+            { titulo: "El Nacimiento de Jesús", oracionInicio: "Gracias, Dios, por enviar a tu hijo Jesús, el mejor regalo de todos. Amén.", historia: "María y José viajaron a Belén. No encontraron lugar en las posadas, así que tuvieron que quedarse en un establo. Allí, nació el bebé Jesús y lo acostaron en un pesebre. Ángeles y pastores vinieron a adorarlo.", explicacion: "Jesús, el hijo de Dios, nació de una manera muy humilde para mostrarnos el gran amor de Dios. Él es el Salvador que vino al mundo por nosotros.", versiculo: "Porque os ha nacido hoy, en la ciudad de David, un Salvador, que es CRISTO el Señor. (Lucas 2:11)", preguntas: ["¿Dónde nació Jesús?", "¿Quiénes eran sus padres?", "¿Quiénes vinieron a visitarlo?"], actividades: ["Montar un pequeño pesebre con figuras.", "Cantar 'Noche de Paz'."], oracionFinal: "Querido Jesús, gracias por venir al mundo para salvarnos. Te amamos. Amén." },
+            { titulo: "Jesús en el Templo a los 12 Años", oracionInicio: "Señor Jesús, ayúdanos a amar tu casa y a querer aprender más de Ti cada día. Amén.", historia: "Cuando Jesús tenía 12 años, fue con su familia a Jerusalén. Cuando sus padres regresaban, se dieron cuenta de que Jesús no estaba con ellos. Lo buscaron y lo encontraron en el templo, hablando con los maestros de la ley, quienes se asombraban de su sabiduría.", explicacion: "Desde niño, Jesús sabía que su Padre era Dios y que su misión era importante. A nosotros también nos gusta estar en la casa de Dios para aprender y adorarlo.", versiculo: "¿No sabíais que en los negocios de mi Padre me es necesario estar? (Lucas 2:49)", preguntas: ["¿Cuántos años tenía Jesús?", "¿Dónde lo encontraron sus padres?", "¿Qué estaba haciendo en el templo?"], actividades: ["Dibujar un templo o una iglesia.", "Compartir qué es lo que más nos gusta de ir a la iglesia."], oracionFinal: "Jesús, que siempre amemos estar en tu casa y aprender de tu Palabra. Amén." },
+            { titulo: "El Bautismo de Jesús", oracionInicio: "Padre, gracias por el ejemplo de Jesús. Queremos seguirlo y obedecerte en todo. Amén.", historia: "Jesús fue al río Jordán para ser bautizado por su primo Juan. Cuando Jesús salió del agua, el cielo se abrió, el Espíritu Santo bajó como una paloma y se escuchó la voz de Dios diciendo: 'Este es mi Hijo amado, en quien tengo complacencia'.", explicacion: "El bautismo es un acto de obediencia para mostrar que queremos seguir a Jesús. Jesús lo hizo para darnos ejemplo, aunque Él no tenía pecado.", versiculo: "Y he aquí una voz de los cielos, que decía: Este es mi Hijo amado, en quien tengo complacencia. (Mateo 3:17)", preguntas: ["¿Quién bautizó a Jesús?", "¿Qué bajó del cielo?", "¿Qué dijo la voz de Dios?"], actividades: ["Hacer una paloma de papel.", "Pintar con acuarelas azules para representar el río Jordán."], oracionFinal: "Gracias, Dios, por mostrarnos tu amor a través de Jesús. Ayúdanos a seguir su ejemplo. Amén." },
+            { titulo: "Jesús Llama a sus Discípulos", oracionInicio: "Jesús, gracias por llamarnos a ser tus amigos. Ayúdanos a seguirte y a hablar de Ti a otros. Amén.", historia: "Jesús caminaba junto al mar cuando vio a unos pescadores llamados Pedro y Andrés. Les dijo: 'Venid en pos de mí, y os haré pescadores de hombres'. Ellos dejaron sus redes al instante y lo siguieron. Jesús llamó a doce discípulos para que estuvieran con Él y aprendieran de Él.", explicacion: "Jesús nos invita a cada uno de nosotros a seguirlo. Ser 'pescadores de hombres' significa contarles a otras personas sobre el amor de Jesús.", versiculo: "Venid en pos de mí, y os haré pescadores de hombres. (Mateo 4:19)", preguntas: ["¿A quiénes llamó Jesús primero?", "¿Qué trabajo tenían?", "¿Qué significa ser 'pescador de hombres'?"], actividades: ["Hacer una caña de pescar con un palo, hilo y un clip.", "Dibujar un pez y escribir dentro el nombre de un amigo por quien podemos orar."], oracionFinal: "Señor Jesús, aquí estamos. Queremos seguirte y ser tus discípulos. Amén." },
+            { titulo: "Las Bodas de Caná", oracionInicio: "Jesús, creemos en tu poder para hacer milagros. Gracias porque te preocupas por nuestras necesidades. Amén.", historia: "Jesús y su madre María estaban en una fiesta de bodas y el vino se acabó. María le dijo a Jesús, y Él les pidió a los sirvientes que llenaran seis tinajas de agua. ¡Jesús convirtió el agua en el mejor vino! Este fue su primer milagro.", explicacion: "Jesús tiene poder sobre la naturaleza y puede hacer cosas imposibles. Este milagro mostró su gloria y que Él es el Hijo de Dios.", versiculo: "Este principio de señales hizo Jesús en Caná de Galilea, y manifestó su gloria. (Juan 2:11)", preguntas: ["¿Qué se había acabado en la fiesta?", "¿Qué les pidió Jesús a los sirvientes que hicieran?", "¿En qué convirtió el agua?"], actividades: ["Jugar a servir 'vino' (jugo de uva) en vasitos.", "Decorar una tinaja dibujada en papel."], oracionFinal: "Gracias, Jesús, por tus milagros. Aumenta nuestra fe en Ti. Amén." },
+            { titulo: "Jesús Alimenta a 5000", oracionInicio: "Querido Jesús, gracias por proveer siempre para nuestras necesidades. Ayúdanos a compartir lo que tenemos. Amén.", historia: "Una gran multitud siguió a Jesús para escucharlo. Al final del día, todos tenían hambre, pero solo tenían cinco panes y dos peces de un niño. Jesús tomó la comida, dio gracias a Dios, y la repartió. ¡Fue un milagro! Todos comieron hasta quedar satisfechos, y hasta sobró comida.", explicacion: "Jesús puede tomar lo poco que tenemos y multiplicarlo para hacer grandes cosas. Nos enseña a ser generosos y a compartir, confiando en que Él proveerá.", versiculo: "Y tomaron de los pedazos que sobraron, doce cestas llenas. (Marcos 6:43)", preguntas: ["¿Cuánta comida tenían al principio?", "¿Cuántas personas comieron?", "¿Qué nos enseña este milagro?"], actividades: ["Hacer peces de papel y dibujarle escamas.", "Repartir galletas o una merienda entre todos los niños."], oracionFinal: "Jesús, gracias por ser nuestro pan de vida. Ayúdanos a compartir tu amor con los demás. Amén." },
+            { titulo: "Jesús Camina sobre el Agua", oracionInicio: "Señor Jesús, cuando tengamos miedo, ayúdanos a mirarte a Ti y a confiar en que nos sostendrás. Amén.", historia: "Los discípulos estaban en una barca en medio de una tormenta y tenían mucho miedo. De repente, vieron a Jesús caminando hacia ellos sobre el agua. Pedro le pidió ir a su encuentro, y también caminó sobre el agua, pero cuando vio el viento fuerte, dudó y comenzó a hundirse. Jesús lo rescató.", explicacion: "Cuando mantenemos nuestros ojos en Jesús, podemos hacer cosas asombrosas. Pero si nos enfocamos en nuestros miedos y problemas (la tormenta), empezamos a dudar. Jesús siempre está ahí para salvarnos.", versiculo: "¡Hombre de poca fe! ¿Por qué dudaste? (Mateo 14:31)", preguntas: ["¿Qué milagro hizo Jesús en la tormenta?", "¿Quién intentó caminar sobre el agua también?", "¿Por qué empezó a hundirse Pedro?"], actividades: ["Hacer una barca con una cáscara de nuez o papel.", "Jugar en un recipiente con agua, viendo qué objetos flotan y cuáles se hunden."], oracionFinal: "Jesús, en medio de las tormentas de la vida, ayúdanos a confiar siempre en Ti. Amén." },
+            { titulo: "La Parábola del Buen Samaritano", oracionInicio: "Señor, danos un corazón compasivo para ayudar a todos los que lo necesitan, sin importar quiénes sean. Amén.", historia: "Jesús contó la historia de un hombre que fue herido por ladrones. Pasaron un sacerdote y un levita, pero no lo ayudaron. Luego, pasó un samaritano (que era de un pueblo enemigo) y sintió compasión. Curó sus heridas, lo llevó a un lugar seguro y pagó para que lo cuidaran.", explicacion: "Nuestro prójimo es cualquier persona que necesite nuestra ayuda. Dios quiere que amemos y ayudemos a los demás, mostrando la misma misericordia que Él nos muestra.", versiculo: "Amarás a tu prójimo como a ti mismo. (Lucas 10:27)", preguntas: ["¿Quién ayudó al hombre herido?", "¿Por qué fue sorprendente que él lo ayudara?", "¿Qué nos enseña esta historia?"], actividades: ["Hacer un botiquín de primeros auxilios de juguete.", "Hacer un dibujo de cómo podemos ayudar a alguien hoy."], oracionFinal: "Dios, ayúdanos a ser como el buen samaritano y a mostrar tu amor a todos. Amén." },
+            { titulo: "La Parábola del Hijo Pródigo", oracionInicio: "Padre celestial, gracias por tu amor y perdón infinitos. Gracias por recibirnos siempre con los brazos abiertos. Amén.", historia: "Un hijo le pidió a su padre su herencia y se fue lejos, gastándolo todo. Cuando no tenía nada y pasaba hambre, decidió volver a casa arrepentido. Su padre, en lugar de enojarse, corrió a abrazarlo y a besarlo, y preparó una gran fiesta para celebrar su regreso.", explicacion: "Así es Dios con nosotros. No importa cuánto nos equivoquemos o nos alejemos, si volvemos a Él arrepentidos, siempre nos perdonará y nos recibirá con alegría y amor.", versiculo: "Así que, levantándose, vino a su padre. Y cuando aún estaba lejos, lo vio su padre, y fue movido a misericordia. (Lucas 15:20)", preguntas: ["¿Qué hizo el hijo con su dinero?", "¿Por qué decidió volver a casa?", "¿Cómo lo recibió su padre?"], actividades: ["Hacer una tarjeta para Dios dándole gracias por su perdón.", "Darse un abrazo grupal para celebrar el amor del Padre."], oracionFinal: "Gracias, Papá Dios, por perdonarnos y amarnos tanto. Queremos estar siempre cerca de Ti. Amén." },
+            { titulo: "Zaqueo, el Cobrador de Impuestos", oracionInicio: "Jesús, gracias porque viniste a buscar y a salvar a todos. Entra en nuestro corazón hoy. Amén.", historia: "Zaqueo era un hombre rico pero no era querido porque cobraba dinero de más. Era muy bajito y quería ver a Jesús, así que se subió a un árbol. Jesús lo vio y le dijo que quería ir a su casa. Zaqueo se puso tan feliz que prometió devolver el dinero y ayudar a los pobres.", explicacion: "El amor de Jesús puede cambiar cualquier corazón. No importa lo que hayamos hecho, si nos arrepentimos, Jesús nos recibe y transforma nuestra vida.", versiculo: "Porque el Hijo del Hombre vino a buscar y a salvar lo que se había perdido. (Lucas 19:10)", preguntas: ["¿Por qué Zaqueo no era querido?", "¿Qué hizo para poder ver a Jesús?", "¿Cómo cambió Zaqueo después de conocer a Jesús?"], actividades: ["Dibujar un árbol y a Zaqueo en la copa.", "Jugar a las estatuas, pero cuando alguien dice 'Jesús', todos se detienen y lo miran."], oracionFinal: "Jesús, queremos conocerte más. Cambia nuestro corazón y ayúdanos a ser generosos. Amén." },
+            { titulo: "Jesús y los Niños", oracionInicio: "Gracias, Jesús, por amarnos tanto a los niños. Queremos estar siempre cerca de Ti. Amén.", historia: "Un día, la gente llevaba a sus hijos a Jesús para que los bendijera. Los discípulos trataron de impedirlo, pero Jesús les dijo: 'Dejad a los niños venir a mí, y no se lo impidáis; porque de los tales es el reino de los cielos'. Y los abrazó y los bendijo.", explicacion: "Jesús ama a los niños de una manera muy especial. Somos muy importantes para Él, y Él siempre tiene tiempo para nosotros. El reino de Dios es para los que tienen un corazón humilde y confiado como el de un niño.", versiculo: "Dejad a los niños venir a mí, y no se lo impidáis. (Marcos 10:14)", preguntas: ["¿Qué querían los padres que Jesús hiciera?", "¿Qué les dijo Jesús a sus discípulos?", "¿Qué hizo Jesús con los niños?"], actividades: ["Hacer una manualidad con huellas de las manos.", "Cantar 'Cristo me ama'."], oracionFinal: "Querido Jesús, gracias por tu amor y tus abrazos. Te amamos mucho. Amén." },
+            { titulo: "La Oveja Perdida", oracionInicio: "Gracias, Dios, por ser nuestro Buen Pastor que siempre nos busca cuando nos perdemos. Amén.", historia: "Jesús contó que un pastor tenía cien ovejas y una se perdió. Él dejó a las noventa y nueve en un lugar seguro y fue a buscar a la que se había perdido. Cuando la encontró, se puso muy feliz, la puso sobre sus hombros y celebró con sus amigos.", explicacion: "Nosotros somos como las ovejitas y Jesús es nuestro Buen Pastor. Si alguna vez nos alejamos o nos sentimos perdidos, Él nunca se rinde y siempre viene a buscarnos porque somos muy valiosos para Él.", versiculo: "Yo soy el buen pastor; el buen pastor su vida da por las ovejas. (Juan 10:11)", preguntas: ["¿Cuántas ovejas tenía el pastor?", "¿Qué hizo cuando una se perdió?", "¿Qué nos enseña esta historia sobre Jesús?"], actividades: ["Hacer ovejitas con bolas de algodón pegadas en cartulina.", "Jugar al escondite, donde uno es el pastor que busca a las ovejas."], oracionFinal: "Jesús, nuestro Buen Pastor, gracias por cuidarnos y buscarnos. Ayúdanos a seguirte siempre. Amén." },
+            { titulo: "Lázaro, el Amigo de Jesús", oracionInicio: "Jesús, gracias porque tienes poder sobre la muerte. Creemos que eres la resurrección y la vida. Amén.", historia: "Lázaro, el amigo de Jesús, se enfermó y murió. Sus hermanas, Marta y María, estaban muy tristes. Cuando Jesús llegó, aunque ya habían pasado cuatro días, fue a la tumba y con voz fuerte gritó: '¡Lázaro, ven fuera!'. Y Lázaro salió vivo de la tumba.", explicacion: "Jesús es más poderoso que la muerte. Este milagro muestra que Él es el Hijo de Dios y que puede darnos vida eterna a todos los que creemos en Él.", versiculo: "Yo soy la resurrección y la vida; el que cree en mí, aunque esté muerto, vivirá. (Juan 11:25)", preguntas: ["¿Cómo se llamaba el amigo de Jesús que murió?", "¿Qué le dijo Jesús en la tumba?", "¿Qué poder demostró Jesús?"], actividades: ["Hacer una 'tumba' con una caja de cartón.", "Jugar a envolver a un muñeco con tiras de papel higiénico como si fuera una momia."], oracionFinal: "Gracias, Jesús, por darnos la esperanza de la vida eterna. Creemos en tu poder. Amén." },
+            { titulo: "La Entrada Triunfal", oracionInicio: "¡Hosanna! ¡Bendito el que viene en el nombre del Señor! Te alabamos, Rey Jesús. Amén.", historia: "Jesús entró a la ciudad de Jerusalén montado en un burrito. La gente estaba tan feliz de verlo que pusieron sus mantos y ramas de palmera en el camino. Todos gritaban: '¡Hosanna! ¡Bendito el Rey que viene en el nombre del Señor!'.", explicacion: "La gente recibió a Jesús como un rey, reconociendo que Él era el Mesías prometido. Nosotros también podemos alabar a Jesús y recibirlo en nuestro corazón como nuestro Rey.", versiculo: "¡Bendito el rey que viene en el nombre del Señor! (Lucas 19:38)", preguntas: ["¿Cómo entró Jesús a Jerusalén?", "¿Qué puso la gente en el camino?", "¿Qué gritaban para alabarlo?"], actividades: ["Hacer ramas de palmera con papel de construcción verde.", "Hacer una procesión por el salón cantando 'Hosanna'." ], oracionFinal: "Rey Jesús, te damos la bienvenida a nuestra vida. Reina en nuestro corazón para siempre. Amén." },
+            { titulo: "La Última Cena", oracionInicio: "Jesús, gracias por tu cuerpo y tu sangre que nos dan vida. Ayúdanos a recordarte siempre. Amén.", historia: "Antes de morir, Jesús tuvo una cena especial con sus doce discípulos. Tomó pan, dio gracias, lo partió y les dijo: 'Este es mi cuerpo, que por vosotros es dado'. Luego tomó la copa de vino y dijo: 'Esta copa es el nuevo pacto en mi sangre, que por vosotros se derrama'.", explicacion: "Jesús usó el pan y el vino para representar su cuerpo que sería herido y su sangre que sería derramada en la cruz para perdonar nuestros pecados. Hizo esto para que nunca olvidemos su gran sacrificio por amor a nosotros.", versiculo: "Haced esto en memoria de mí. (Lucas 22:19)", preguntas: ["¿Con quién tuvo Jesús esta cena?", "¿Qué representa el pan?", "¿Qué representa el vino?"], actividades: ["Compartir un pequeño trozo de pan y un vasito de jugo de uva.", "Dibujar una mesa con trece personas alrededor."], oracionFinal: "Gracias, Jesús, por tu gran amor y sacrificio. Te recordamos y te amamos. Amén." },
+            { titulo: "La Crucifixión de Jesús", oracionInicio: "Señor Jesús, gracias por morir en la cruz por nuestros pecados. Tu amor es el más grande de todos. Amén.", historia: "Jesús, que nunca hizo nada malo, fue clavado en una cruz. Mientras estaba allí, perdonó a los que lo lastimaban. Murió para pagar el castigo por todos nuestros pecados y abrirnos el camino al cielo.", explicacion: "El pecado nos separa de Dios, pero Jesús tomó nuestro lugar. Su muerte en la cruz es el mayor acto de amor que jamás haya existido. Gracias a Él, podemos ser perdonados y ser amigos de Dios.", versiculo: "Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito. (Juan 3:16)", preguntas: ["¿Dónde murió Jesús?", "¿Por qué murió si era perfecto?", "¿Qué nos demuestra su muerte?"], actividades: ["Hacer una cruz con dos palitos de helado.", "Hacer un corazón de papel rojo para recordar el amor de Jesús."], oracionFinal: "Gracias, Jesús, por amarnos tanto como para morir por nosotros. Perdona nuestros pecados y vive en nuestro corazón. Amén." },
+            { titulo: "La Resurrección de Jesús", oracionInicio: "¡Gracias, Dios, porque Jesús está vivo! La muerte no pudo vencerlo. ¡Aleluya! Amén.", historia: "Después de tres días en la tumba, ¡Jesús resucitó! La tumba estaba vacía. Un ángel les dijo a las mujeres que lo buscaban que no tuvieran miedo, porque Jesús había vuelto a la vida, tal como lo había prometido. ¡Jesús venció a la muerte!", explicacion: "La resurrección es la noticia más feliz del mundo. Demuestra que Jesús es verdaderamente el Hijo de Dios y que tiene poder sobre todo, incluso sobre la muerte. Porque Él vive, nosotros también podemos tener vida eterna.", versiculo: "No está aquí, pues ha resucitado, como dijo. (Mateo 28:6)", preguntas: ["¿Cuántos días estuvo Jesús en la tumba?", "¿Qué encontraron las mujeres en la tumba?", "¿Qué significa que Jesús resucitó?"], actividades: ["Hacer una 'tumba vacía' con un vaso de plástico y una galleta redonda como piedra.", "Cantar canciones alegres sobre la resurrección."], oracionFinal: "Jesús, ¡estamos tan felices de que estés vivo! Gracias por darnos la victoria sobre el pecado y la muerte. Amén." },
+            { titulo: "La Gran Comisión", oracionInicio: "Señor Jesús, ayúdanos a ser tus testigos y a compartir las buenas noticias de tu amor con todo el mundo. Amén.", historia: "Antes de subir al cielo, Jesús se reunió con sus discípulos y les dio una misión muy importante. Les dijo: 'Id por todo el mundo y predicad el evangelio a toda criatura'. Les pidió que contaran a todos sobre Él, su muerte y su resurrección.", explicacion: "Esta misión, llamada la Gran Comisión, también es para nosotros. Jesús quiere que todos sus seguidores compartan las buenas noticias de salvación con sus amigos, familiares y con todas las personas del mundo.", versiculo: "Por tanto, id, y haced discípulos a todas las naciones. (Mateo 28:19)", preguntas: ["¿Qué misión les dio Jesús a sus discípulos?", "¿Qué son las 'buenas noticias' o 'evangelio'?", "¿A quiénes debemos contarles sobre Jesús?"], actividades: ["Hacer un mapamundi y colorear diferentes países.", "Hacer una tarjeta con un versículo para regalar a un amigo."], oracionFinal: "Aquí estamos, Señor. Ayúdanos a ser valientes para hablar de Ti y de tu gran amor. Amén." },
+            { titulo: "La Ascensión de Jesús", oracionInicio: "Jesús, te adoramos en el cielo. Gracias por prometernos que volverás por nosotros. Amén.", historia: "Después de resucitar, Jesús pasó 40 días con sus discípulos. Luego, los llevó a un monte, los bendijo y, mientras lo miraban, fue elevado al cielo hasta que una nube lo ocultó. Dos ángeles apareceram e lhes prometeram que assim como se foi, um dia voltará.", explicacion: "Jesús regresó al cielo para estar con Dios Padre, pero no nos dejó solos. Envió al Espíritu Santo para ayudarnos, y nos dio la maravillosa esperanza de que un día regresará a buscarnos para llevarnos a vivir con Él para siempre.", versiculo: "Este mismo Jesús, que ha sido tomado de vosotros al cielo, así vendrá como le habéis visto ir al cielo. (Hechos 1:11)", preguntas: ["¿A dónde fue Jesús después de resucitar?", "¿Quiénes prometieron que volvería?", "¿Qué esperanza tenemos los cristianos?"], actividades: ["Hacer una nube con algodón.", "Lanzar globos blancos al aire para representar la ascensión."], oracionFinal: "Jesús, esperamos con alegría tu regreso. Mientras tanto, ayúdanos a vivir para Ti. ¡Maranata! Amén." },
+            { titulo: "Pentecostés: La Venida del Espíritu Santo", oracionInicio: "Espíritu Santo, gracias por venir a vivir en nosotros. Guíanos y danos poder para ser testigos de Jesús. Amén.", historia: "Los discípulos estaban todos juntos orando cuando de repente vino un viento muy fuerte y aparecieron lenguas como de fuego sobre cada uno. Todos fueron llenos del Espíritu Santo y comenzaron a hablar en diferentes idiomas, contando las maravillas de Dios.", explicacion: "El Espíritu Santo es Dios, y Jesús lo envió para ser nuestro ayudador y consolador. Él vive en el corazón de todos los que creemos en Jesús, nos da poder para vivir la vida cristiana y nos ayuda a entender la Biblia.", versiculo: "Y fueron todos llenos del Espíritu Santo. (Hechos 2:4)", preguntas: ["¿Qué recibieron los discípulos en Pentecostés?", "¿Qué les permitió hacer el Espíritu Santo?", "¿Para qué nos ayuda el Espíritu Santo hoy?"], actividades: ["Hacer una manualidad de una llama de fuego con papel celofán.", "Soplar burbujas para representar el 'viento' del Espíritu."], oracionFinal: "Ven, Espíritu Santo, llénanos cada día. Te necesitamos para vivir para Jesús. Amén." },
+            { titulo: "Pedro y Juan Sanan al Cojo", oracionInicio: "Señor, úsanos para mostrar tu poder y amor a los demás. Que todo sea para tu gloria. Amén.", historia: "Pedro y Juan iban al templo cuando vieron a un hombre que no podía caminar pidiendo limosna. Pedro le dijo: 'No tengo plata ni oro, pero lo que tengo te doy; en el nombre de Jesucristo de Nazaret, levántate y anda'. ¡Y el hombre se levantó, saltando y alabando a Dios!", explicacion: "El poder no está en nosotros, sino en el nombre de Jesús. Podemos no tener riquezas materiales, pero tenemos el poder del evangelio para ofrecer sanidad y esperanza a las personas.", versiculo: "No tengo plata ni oro, pero lo que tengo te doy. (Hechos 3:6)", preguntas: ["¿Qué le pasaba al hombre en la puerta del templo?", "¿Qué le dio Pedro?", "¿Qué hizo el hombre después de ser sanado?"], actividades: ["Jugar a 'sigue al líder', saltando y caminando.", "Hacer una tarjeta para alguien que está enfermo, orando por su sanidad."], oracionFinal: "Jesús, gracias por tu poder sanador. Úsanos para llevar tu sanidad y tu amor a un mundo que lo necesita. Amén." },
+            { titulo: "Ananías y Safira", oracionInicio: "Dios, ayúdanos a ser siempre honestos contigo y con los demás. Quita toda mentira de nuestro corazón. Amén.", historia: "Los primeros cristianos compartían todo lo que tenían. Una pareja, Ananías y Safira, vendieron una propiedad y trajeron solo una parte del dinero, pero mintieron diciendo que era todo. Le mintieron al Espíritu Santo, y Dios los castigó.", explicacion: "A Dios no le agrada la mentira. Él conoce nuestros corazones y nuestros pensamientos. Es muy importante ser siempre sinceros y honestos, especialmente con las cosas de Dios.", versiculo: "Por lo cual, desechando la mentira, hablad verdad cada uno con su prójimo. (Efesios 4:25)", preguntas: ["¿Qué hicieron Ananías y Safira?", "¿Cuál fue su pecado principal?", "¿Qué lección aprendemos?"], actividades: ["Jugar al 'teléfono descompuesto' para ver cómo la verdad puede cambiar.", "Hacer un compromiso de decir siempre la verdad."], oracionFinal: "Señor, perdona cuando hemos mentido. Ayúdanos a amar la verdad y a vivir en honestidad. Amén." },
+            { titulo: "La Conversión de Saulo (Pablo)", oracionInicio: "Jesús, gracias porque tu luz puede cambiar la vida más oscura. Transfórmanos a nosotros también. Amén.", historia: "Saulo era un hombre que perseguía y lastimaba a los cristianos. Un día, mientras iba a la ciudad de Damasco, una luz muy brillante del cielo lo derribó. Era Jesús, quien le preguntó: 'Saulo, ¿por qué me persigues?'. Desde ese día, Saulo cambió por completo, creyó en Jesús y se convirtió en el apóstol Pablo, uno de los más grandes misioneros.", explicacion: "Nadie está demasiado lejos del amor de Dios. El poder de Jesús es tan grande que puede transformar por completo la vida de una persona, convirtiendo a un enemigo en un siervo fiel.", versiculo: "De modo que si alguno está en Cristo, nueva criatura es. (2 Corintios 5:17)", preguntas: ["¿Qué hacía Saulo antes de conocer a Jesús?", "¿Qué le pasó en el camino a Damasco?", "¿En quién se convirtió Saulo?"], actividades: ["Jugar con una linterna en un cuarto oscuro para ver el poder de la luz.", "Dibujar un antes y un después de la vida de Pablo."], oracionFinal: "Jesús, gracias por tu poder para cambiar vidas. Entra en mi corazón y hazme una nueva persona. Amén." },
+            { titulo: "Felipe y el Etíope", oracionInicio: "Espíritu Santo, guíanos para compartir la Palabra de Dios con quienes no la entienden. Amén.", historia: "El Espíritu Santo le dijo a Felipe que fuera a un camino en el desierto. Allí encontró a un hombre importante de Etiopía leyendo la Biblia en su carro, pero no entendía lo que leía. Felipe se acercó, le explicó sobre Jesús, y el hombre creyó y fue bautizado.", explicacion: "Dios prepara el corazón de las personas para escuchar su Palabra. Debemos estar listos y ser obedientes para ir a donde Él nos guíe y explicar las buenas nuevas de Jesús a quienes lo necesitan.", versiculo: "¿Entiendes lo que lees? Y él dijo: ¿Y cómo podré, si alguno no me enseñare? (Hechos 8:30-31)", preguntas: ["¿Quién le dijo a Felipe a dónde ir?", "¿Qué estaba haciendo el hombre etíope?", "¿Qué hizo Felipe para ayudarlo?"], actividades: ["Hacer un 'carro' con una caja grande de cartón.", "Leer un versículo sencillo y explicarlo con nuestras propias palabras."], oracionFinal: "Señor, danos oportunidades para compartir tu Palabra y la sabiduría para explicarla con claridad. Amén." },
+            { titulo: "Pedro y Cornelio", oracionInicio: "Dios, gracias porque tu amor es para todas las personas, de todos los países y culturas. Amén.", historia: "Cornelio era un soldado romano bueno que amaba a Dios. Dios le envió un ángel para que buscara a Pedro. Al mismo tiempo, Dios le mostró a Pedro una visión para enseñarle que no debía llamar a nadie 'impuro'. Pedro fue a la casa de Cornelio, le habló de Jesús, y Cornelio y toda su familia creyeron y recibieron el Espíritu Santo.", explicacion: "El evangelio de Jesús no es solo para un pueblo, ¡es para todo el mundo! Dios ama a todas las personas por igual, sin importar de dónde vengan, y quiere que todos lo conozcan.", versiculo: "En verdad comprendo que Dios no hace acepción de personas. (Hechos 10:34)", preguntas: ["¿Quién era Cornelio?", "¿Qué le enseñó Dios a Pedro en la visión?", "¿Qué pasó cuando Pedro predicó en casa de Cornelio?"], actividades: ["Dibujar banderas de diferentes países.", "Aprender a decir 'Jesús te ama' en otro idioma."], oracionFinal: "Gracias, Padre, por tu amor universal. Ayúdanos a compartirlo con todas las personas, sin distinción. Amén." },
+            { titulo: "Pablo y Silas en la Cárcel", oracionInicio: "Señor, ayúdanos a alabarte en todo tiempo, incluso en los momentos difíciles. Amén.", historia: "Pablo y Silas fueron golpeados y encerrados en la cárcel por predicar sobre Jesús. A medianoche, en lugar de quejarse, estaban orando y cantando himnos a Dios. De repente, hubo un gran terremoto, las puertas de la cárcel se abrieron y las cadenas de todos se soltaron.", explicacion: "Nuestra alabanza a Dios no depende de las circunstancias. Cuando alabamos a Dios en medio de los problemas, Él puede hacer milagros y traer libertad. Nuestra fe puede impactar a quienes nos rodean.", versiculo: "Cree en el Señor Jesucristo, y serás salvo, tú y tu casa. (Hechos 16:31)", preguntas: ["¿Por qué estaban Pablo y Silas en la cárcel?", "¿Qué estaban haciendo a medianoche?", "¿Qué milagro ocurrió?"], actividades: ["Cantar una canción de alabanza con mucho ánimo.", "Hacer unas 'cadenas' con tiras de papel y luego romperlas."], oracionFinal: "Dios, que nuestra boca se llene de alabanza para Ti, en los buenos y en los malos momentos. Amén." },
+            { titulo: "La Armadura de Dios", oracionInicio: "Padre, vísteme con tu armadura para poder estar firme e forte cada día. Amén.", historia: "El apóstol Pablo nos enseña que tenemos una lucha espiritual y que necesitamos ponernos la 'armadura de Dios' para protegernos. Esta armadura incluye el cinturón de la verdad, la coraza de justicia, el calzado del evangelio, el escudo de la fe, el yelmo de la salvación y la espada del Espíritu, que es la Palabra de Dios.", explicacion: "Cada día enfrentamos tentaciones y dificultades. La armadura de Dios nos da las herramientas espirituales para resistir el mal y vivir para Cristo. La oración es clave para mantener nuestra armadura fuerte.", versiculo: "Vestíos de toda la armadura de Dios, para que podáis estar firmes contra las asechanzas del diablo. (Efesios 6:11)", preguntas: ["¿Para qué necesitamos la armadura de Dios?", "Nombra una parte de la armadura.", "¿Cuál es la espada del Espíritu?"], actividades: ["Dibujar un soldado y ponerle nombre a cada parte de la armadura.", "Hacer un escudo con cartón y decorarlo con la palabra FE."], oracionFinal: "Gracias, Dios, por darnos tu armadura. Ayúdanos a ponérnosla cada mañana y a vivir en victoria. Amén." },
+            { titulo: "El Fruto del Espíritu", oracionInicio: "Espíritu Santo, produce tu fruto en mi vida para que pueda parecerme más a Jesús. Amén.", historia: "La Biblia nos dice que cuando el Espíritu Santo vive en nosotros, produce un fruto bueno en nuestra vida. Este fruto tiene nueve sabores o características: amor, gozo, paz, paciencia, benignidad (amabilidad), bondad, fe, mansedumbre (humildad) y templanza (dominio propio).", explicacion: "Estas no son cosas que podamos lograr con nuestra propia fuerza. Son el resultado de dejar que el Espíritu Santo trabaje en nuestro corazón cada día. Al mostrar este fruto, la gente puede ver a Jesús en nosotros.", versiculo: "Mas el fruto del Espíritu es amor, gozo, paz, paciencia, benignidad, bondad, fe, mansedumbre, templanza. (Gálatas 5:22-23)", preguntas: ["¿Quién produce este fruto en nosotros?", "Nombra tres 'sabores' del fruto del Espíritu.", "¿Cómo podemos tener más de este fruto?"], actividades: ["Dibujar un árbol y en cada fruta escribir una de las características.", "Hacer una ensalada de frutas real y hablar de los diferentes sabores."], oracionFinal: "Señor, ayúdame a mostrar amor, gozo, paz y todas las partes de tu fruto hoy. Amén." },
+            { titulo: "Los Dones del Espíritu", oracionInicio: "Gracias, Espíritu Santo, por los dones que das a la iglesia para que podamos servirnos unos a otros. Amén.", historia: "La Biblia enseña que el Espíritu Santo le da a cada cristiano 'dones' o habilidades especiales. Hay muchos dones diferentes, como enseñar, ayudar, dar, animar, mostrar misericordia, etc. Todos son importantes y se nos dan para ayudar a construir la iglesia y servir a los demás.", explicacion: "Cada uno de nosotros es una parte importante del cuerpo de Cristo, que es la iglesia. Dios nos ha dado regalos únicos para que los usemos para bendecir a otros y para su gloria, no para nosotros mismos.", versiculo: "De manera que, teniendo diferentes dones, según la gracia que nos es dada... úsese conforme a la medida de la fe. (Romanos 12:6)", preguntas: ["¿Quién nos da los dones espirituales?", "¿Para qué son los dones?", "¿Son todos los dones iguales?"], actividades: ["Hacer una 'caja de regalos' y que cada niño escriba o dibuje algo en lo que es bueno.", "Hacer una cadena de papel donde cada eslabón representa a una persona de la iglesia."], oracionFinal: "Dios, ayúdame a descubrir mis dones y a usarlos para servir a mi iglesia y a mis amigos. Amén." },
+            { titulo: "La Fe de Abraham", oracionInicio: "Señor, aumenta nuestra fe para creerte a Ti por encima de lo que vemos. Amén.", historia: "Dios le prometió a Abraham y a su esposa Sara un hijo, pero ellos ya eran muy, muy viejitos. Parecía imposible. Pero Abraham creyó en la promesa de Dios, y después de muchos años, nació su hijo Isaac.", explicacion: "La fe es creer en lo que Dios ha dicho, aunque todavía no lo veamos o parezca imposible. Dios siempre cumple sus promesas y honra a los que confían en Él.", versiculo: "Es, pues, la fe la certeza de lo que se espera, la convicción de lo que no se ve. (Hebreos 11:1)", preguntas: ["¿Qué le prometió Dios a Abraham?", "¿Por qué parecía imposible?", "¿Qué es la fe?"], actividades: ["Jugar a la 'gallinita ciega' para experimentar lo que es confiar en la voz de un amigo sin ver.", "Plantar una semilla y hablar de que por fe creemos que crecerá."], oracionFinal: "Dios, como Abraham, queremos creerte. Ayúdanos a tener una fe fuerte en tus promesas. Amén." },
+            { titulo: "La Paciencia de Job", oracionInicio: "Señor, en los tiempos difíciles, ayúdanos a ser pacientes y a nunca dejar de confiar en Ti. Amén.", historia: "Job era un hombre bueno que amaba a Dios. De repente, perdió todo lo que tenía: su familia, sus riquezas y su salud. Sus amigos le decían que se enojara con Dios, pero Job, a pesar de su gran dolor, nunca dejó de confiar en que Dios era bueno y justo. Al final, Dios lo bendijo con mucho más de lo que tenía antes.", explicacion: "A veces en la vida pasamos por pruebas y sufrimientos que no entendemos. La historia de Job nos enseña a ser pacientes y a mantener nuestra fe en Dios, sabiendo que Él tiene el control y que sus planes son buenos.", versiculo: "He aquí, tenemos por bienaventurados a los que sufren. Habéis oído de la paciencia de Job. (Santiago 5:11)", preguntas: ["¿Qué le pasó a Job?", "¿Cómo reaccionó Job en medio de su sufrimiento?", "¿Qué hizo Dios por Job al final?"], actividades: ["Construir una torre con bloques y practicar la paciencia si se cae.", "Esperar un minuto en silencio antes de comer la merienda."], oracionFinal: "Padre, cuando no entienda por qué pasan las cosas, ayúdame a tener la paciencia de Job y a confiar en tu bondad. Amén." },
+            { titulo: "Un Cielo Nuevo y una Tierra Nueva", oracionInicio: "Jesús, gracias por la promesa de un hogar eterno contigo, donde no habrá más tristeza ni dolor. Amén.", historia: "La Biblia termina con una promesa maravillosa. Un día, Dios creará un cielo nuevo y una tierra nueva. Será un lugar perfecto donde viviremos con Él para siempre. No habrá más llanto, ni dolor, ni enfermedad, ni muerte. Dios mismo enjugará nuestras lágrimas.", explicacion: "Esta es la esperanza más grande para todos los que aman a Jesús. Nuestro hogar final no es aquí en la tierra, sino en la presencia perfecta de Dios, disfrutando de su amor para siempre.", versiculo: "Enjugará Dios toda lágrima de los ojos de ellos; y ya no habrá muerte, ni habrá más llanto, ni clamor, ni dolor. (Apocalipsis 21:4)", preguntas: ["¿Qué promesa encontramos al final de la Biblia?", "¿Cómo será ese nuevo lugar?", "¿Quiénes vivirán allí?"], actividades: ["Dibujar cómo imaginamos el cielo, con muchos colores brillantes y gente feliz.", "Hacer calles de 'oro' con papel de aluminio o brillantina."], oracionFinal: "Gracias, Jesús, por prepararnos un lugar en el cielo. Anhelamos el día en que estaremos contigo para siempre. Amén." }
+        ],
+        quiz: [
+            // Nivel 1 (10 preguntas)
+            [
+                { p: "¿Qué creó Dios en el primer día?", o: ["Los animales", "La luz"], r: 1 },
+                { p: "¿Cómo se llamaban el primer hombre y la primera mujer?", o: ["Abraham y Sara", "Adán y Eva"], r: 1 },
+                { p: "¿Quién construyó un arca gigante para salvar a los animales?", o: ["Moisés", "Noé"], r: 1 },
+                { p: "¿Qué le dio Dios a Noé como promesa de que no volvería a inundar la tierra?", o: ["Un arcoíris", "Una estrella"], r: 0 },
+                { p: "¿Quién era el gigante al que David venció?", o: ["Goliat", "Sansón"], r: 0 },
+                { p: "¿Qué usó David para derrotar al gigante?", o: ["Una espada", "Una piedra"], r: 1 },
+                { p: "¿En qué ciudad nació Jesús?", o: ["Jerusalén", "Belén"], r: 1 },
+                { p: "¿Quién bautizó a Jesús en el río Jordán?", o: ["Pedro", "Juan el Bautista"], r: 1 },
+                { p: "¿Con cuántos panes y peces alimentó Jesús a una multitud?", o: ["Cinco panes y dos peces", "Diez panes y cinco peces"], r: 0 },
+                { p: "¿Cuántos discípulos escogió Jesús?", o: ["Diez", "Doce"], r: 1 }
+            ],
+            // Nivel 2 (10 preguntas)
+            [
+                { p: "¿A quién le dio Dios los Diez Mandamientos en el Monte Sinaí?", o: ["Abraham", "Moisés"], r: 1 },
+                { p: "¿Quién fue vendido por sus hermanos y luego se convirtió en gobernador de Egipto?", o: ["José", "David"], r: 0 },
+                { p: "¿Cuál fue el primer milagro de Jesús en las bodas de Caná?", o: ["Sanar a un ciego", "Convertir el agua en vino"], r: 1 },
+                { p: "Después de que Jonás desobedeció, ¿qué animal se lo tragó?", o: ["Un gran pez", "Un león"], r: 0 },
+                { p: "¿Quién fue arrojado a un foso de leones pero no fue herido?", o: ["Daniel", "Elías"], r: 0 },
+                { p: "Por amor a nosotros, Jesús murió en...", o: ["Un palacio", "Una cruz"], r: 1 },
+                { p: "¿Cuántos días después de morir resucitó Jesús?", o: ["Tres días", "Siete días"], r: 0 },
+                { p: "¿Quién negó a Jesús tres veces antes de que cantara el gallo?", o: ["Judas", "Pedro"], r: 1 },
+                { p: "¿Cómo se llamaba el hombre bajito que se subió a un árbol para ver a Jesús?", o: ["Zaqueo", "Lázaro"], r: 0 },
+                { p: "Jesús dijo: 'Dejad a los _______ venir a mí'.", o: ["soldados", "niños"], r: 1 }
+            ],
+            // Nivel 3 (10 preguntas)
+            [
+                { p: "¿Quién recibió fuerza de Dios a través de su cabello largo?", o: ["Sansón", "Salomón"], r: 0 },
+                { p: "¿Qué rey sabio le pidió a Dios sabiduría en lugar de riquezas?", o: ["David", "Salomón"], r: 1 },
+                { p: "En la parábola del Buen Samaritano, ¿quién ayudó al hombre herido?", o: ["Un sacerdote", "Un samaritano"], r: 1 },
+                { p: "¿Cómo se llama el ayudador que Jesús prometió enviar?", o: ["Un ángel", "El Espíritu Santo"], r: 1 },
+                { p: "¿Quién era Saulo antes de convertirse en el apóstol Pablo?", o: ["Un pescador", "Un perseguidor de cristianos"], r: 1 },
+                { p: "¿A qué amigo resucitó Jesús de entre los muertos?", o: ["Juan", "Lázaro"], r: 1 },
+                { p: "¿Qué es la 'espada del Espíritu' en la armadura de Dios?", o: ["La oración", "La Palabra de Dios"], r: 1 },
+                { p: "En la parábola del hijo pródigo, ¿qué hizo el padre cuando su hijo regresó?", o: ["Lo regañó", "Hizo una fiesta"], r: 1 },
+                { p: "¿Qué profeta fue llevado al cielo en un carro de fuego?", o: ["Elías", "Isaías"], r: 0 },
+                { p: "Según Gálatas, el primer fruto del Espíritu es...", o: ["Paz", "Amor"], r: 1 }
+            ]
+        ],
+        peliculas: [
+            { titulo: "El Rey León", url: "https://www.disneyplus.com/", imageUrl: "https://placehold.co/400x600/F2A104/FFFFFF/png?text=El+Rey+Le%C3%B3n", category: "Disney", section: "destacadas" },
+            { titulo: "Toy Story", url: "https://www.disneyplus.com/", imageUrl: "https://placehold.co/400x600/04B2D9/FFFFFF/png?text=Toy+Story", category: "Disney", section: "destacadas" },
+            { titulo: "Buscando a Nemo", url: "https://www.disneyplus.com/", imageUrl: "https://placehold.co/400x600/F25C05/FFFFFF/png?text=Buscando+a+Nemo", category: "Disney", section: "categoria" },
+            { titulo: "Shrek", url: "https://www.netflix.com/", imageUrl: "https://placehold.co/400x600/739502/FFFFFF/png?text=Shrek", category: "DreamWorks", section: "destacadas" },
+            { titulo: "Mi Villano Favorito", url: "https://www.netflix.com/", imageUrl: "https://placehold.co/400x600/F2E205/000000/png?text=Mi+Villano+Favorito", category: "Universal", section: "catalogo" },
+            { titulo: "Frozen", url: "https://www.disneyplus.com/", imageUrl: "https://placehold.co/400x600/A5DDE7/000000/png?text=Frozen", category: "Disney", section: "destacadas" },
+            { titulo: "Coco", url: "https://www.disneyplus.com/", imageUrl: "https://placehold.co/400x600/D93B01/FFFFFF/png?text=Coco", category: "Disney", section: "categoria" },
+            { titulo: "Up", url: "https://www.disneyplus.com/", imageUrl: "https://placehold.co/400x600/69A0D9/FFFFFF/png?text=Up", category: "Disney", section: "destacadas" }
+        ]
+    };
+
+    let isAdmin = false, currentLevel = 0, currentQuiz = 0, score = 0;
+    let quizState = 'start'; // 'start', 'playing', 'failed', 'level_complete', 'game_complete'
+    let currentDate = new Date();
+    let data = { home: {}, clases: [], peliculas: [], quiz: [[], [], []], attendance: {} };
+    let unsubscribes = [];
+    let attendanceChart = null;
+    let ai;
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => document.querySelectorAll(selector);
+
+    // AI Client Factory
+    function getAiClient() {
+        if (ai) return ai;
+        try {
+            ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+            return ai;
+        } catch (e) {
+            console.error("Fallo al inicializar Gemini AI:", e);
+            alert("Hubo un problema al conectar con el servicio de IA. Por favor, recarga la página e intenta de nuevo.");
+            return null;
+        }
+    }
+
+    async function initApp() {
+        await checkAndSeedDatabase();
+        setupListeners();
+        updateDateDisplay();
+        $('#loading').style.display = 'none';
+        $('#main-content').style.display = 'block';
+        showSection('home');
+    }
+
+    async function checkAndSeedDatabase() {
+        const versionRef = db.collection('app_config').doc('version');
+        const versionSnap = await versionRef.get();
+        const dbVersion = versionSnap.exists ? versionSnap.data().version : 0;
+
+        if (dbVersion < DATA_VERSION) {
+            $('#loading').innerHTML = '<i class="fas fa-database"></i> Actualizando contenido...';
+            $('#loading').style.display = 'flex';
+            $('#main-content').style.display = 'none';
+            
+            const clearCollection = async (collectionPath) => {
+                const snapshot = await db.collection(collectionPath).get();
+                if (snapshot.empty) return;
+                const batch = db.batch();
+                snapshot.docs.forEach(doc => batch.delete(doc.ref));
+                await batch.commit();
+            };
+
+            await Promise.all([
+                clearCollection('clases'),
+                clearCollection('quiz'),
+                clearCollection('peliculas')
+            ]);
+
+            const seedPromises = [];
+            for (const c of defaultData.clases) seedPromises.push(db.collection('clases').add(c));
+            for (let i = 0; i < defaultData.quiz.length; i++) {
+                if (defaultData.quiz[i] && defaultData.quiz[i].length > 0) {
+                    seedPromises.push(db.collection('quiz').doc(`nivel${i+1}`).set({ preguntas: defaultData.quiz[i] }));
+                }
+            }
+            for (const p of defaultData.peliculas) seedPromises.push(db.collection('peliculas').add(p));
+            
+            await Promise.all(seedPromises);
+
+            await versionRef.set({ version: DATA_VERSION });
+        }
+
+        const homeRef = db.collection('home').doc('config');
+        const homeSnap = await homeRef.get();
+        if (!homeSnap.exists) {
+            await homeRef.set(defaultData.home);
+        } else if (!homeSnap.data().movieSection1Title) {
+             // If old users exist, merge new config fields without overwriting everything
+            await homeRef.set({
+                movieSection1Title: defaultData.home.movieSection1Title,
+                movieSection2Title: defaultData.home.movieSection2Title,
+                movieSection2Category: defaultData.home.movieSection2Category,
+                movieSection3Title: defaultData.home.movieSection3Title
+            }, { merge: true });
+        }
+    }
+
+    function setupListeners() {
+        unsubscribes.forEach(u => u());
+        unsubscribes = [];
+        const collections = ['home', 'clases', 'peliculas', 'quiz', 'asistencia'];
+        collections.forEach(col => {
+            let query = db.collection(col);
+            if(col === 'home') query = query.doc('config');
+            
+            unsubscribes.push(query.onSnapshot(snapshot => {
+                handleSnapshot(col, col === 'home' ? snapshot : snapshot.docs);
+            }, err => {
+                console.error(`Error listening to ${col}:`, err);
+            }));
+        });
+    }
+
+    function handleSnapshot(collection, docs) {
+        switch (collection) {
+            case 'home': 
+                data.home = { ...defaultData.home, ...(docs.exists ? docs.data() : {}) };
+                renderHome();
+                renderPeliculas(); // Re-render movies in case titles changed
+                break;
+            case 'clases': 
+                data.clases = docs.map(d => ({id: d.id, ...d.data()})).sort((a,b) => a.titulo.localeCompare(b.titulo));
+                if(data.clases.length > 0) renderClases(); // Always render classes to keep them persistent
+                break;
+            case 'peliculas': 
+                data.peliculas = docs.map(d => ({id: d.id, ...d.data()})).sort((a,b) => a.titulo.localeCompare(b.titulo)); 
+                renderPeliculas(); 
+                break;
+            case 'quiz': 
+                data.quiz = [[], [], []]; 
+                docs.forEach(d => { const lvl = parseInt(d.id.replace('nivel',''))-1; if(lvl>=0 && lvl<3) data.quiz[lvl] = d.data().preguntas||[]; }); 
+                if ($('.section.active')?.id === 'quiz') renderQuizLevels(); 
+                break;
+            case 'asistencia': 
+                data.attendance = docs.reduce((acc, doc) => ({...acc, [doc.id]: doc.data()}), {}); 
+                if ($('.section.active')?.id === 'asistencia') renderAsistencia(); 
+                if ($('.section.active')?.id === 'estadisticas') updateStats(); 
+                break;
+        }
+    }
+
+    function renderHome() {
+        $('#home-title').textContent = data.home.title;
+        $('#daily-devotional-text').textContent = data.home.devotional;
+        $('#home-message').textContent = data.home.message;
+        
+        const audioPlayer = $('#main-audio-player');
+        const audioBtn = $('#devotional-audio-btn');
+
+        if (data.home.audioUrl) {
+            if (audioPlayer.src !== data.home.audioUrl) {
+                audioPlayer.src = data.home.audioUrl;
+            }
+            audioBtn.disabled = false;
+        } else {
+            audioPlayer.src = '';
+            audioBtn.disabled = true;
+        }
+        
+        if (isAdmin) {
+            $('#home-title-edit').value = data.home.title;
+            $('#devotional-text-edit').value = data.home.devotional;
+            $('#home-message-edit').value = data.home.message;
+            $('#audio-url-edit').value = data.home.audioUrl || '';
+            $('#movie-title1-edit').value = data.home.movieSection1Title;
+            $('#movie-title2-edit').value = data.home.movieSection2Title;
+            $('#movie-category2-edit').value = data.home.movieSection2Category;
+            $('#movie-title3-edit').value = data.home.movieSection3Title;
+        }
+    }
+    
+    function renderClases() {
+        const list = $('#clases-list');
+        const submenu = $('#clases-submenu');
+        
+        if (!list || !submenu) return;
+
+        submenu.innerHTML = data.clases.map((c, index) =>
+            `<button class="submenu-btn" onclick="window.app.scrollToElement('clase-${c.id}')">${index + 1}</button>`
+        ).join('');
+
+        list.innerHTML = data.clases.map(c => `
+            <div class="card space-y-3" id="clase-${c.id}">
+                <h3 class="title-font text-2xl text-center text-[#ff6b6b]">${c.titulo}</h3>
+                <div class="p-3 rounded-lg bg-sky-50 border-l-4 border-sky-300"><strong class="text-sky-700">🙏 Oración de Inicio:</strong><p class="mt-1 text-gray-700 italic">${c.oracionInicio || ''}</p></div>
+                <div class="p-3 rounded-lg bg-green-50 border-l-4 border-green-300"><strong class="text-green-700">📖 Historia:</strong><p class="mt-1 text-gray-700">${c.historia || ''}</p></div>
+                <div class="p-3 rounded-lg bg-yellow-50 border-l-4 border-yellow-300"><strong class="text-yellow-700">💡 Explicación:</strong><p class="mt-1 text-gray-700">${c.explicacion || ''}</p></div>
+                <div class="verse"><strong>🌟 Versículo para Memorizar:</strong><p class="mt-1">${c.versiculo || ''}</p></div>
+                <details class="p-3 rounded-lg bg-indigo-50 border-l-4 border-indigo-300"><summary class="font-semibold cursor-pointer text-indigo-700 flex justify-between items-center"><span>🤔 Preguntas</span><i class="fas fa-chevron-down transition-transform"></i></summary><ul class="list-disc list-inside mt-2 pl-4 space-y-1 text-gray-700">${(c.preguntas || []).map(p => `<li>${p}</li>`).join('')}</ul></details>
+                <details class="p-3 rounded-lg bg-pink-50 border-l-4 border-pink-300"><summary class="font-semibold cursor-pointer text-pink-700 flex justify-between items-center"><span>🎨 Actividades</span><i class="fas fa-chevron-down transition-transform"></i></summary><ul class="list-disc list-inside mt-2 pl-4 space-y-1 text-gray-700">${(c.actividades || []).map(a => `<li>${a}</li>`).join('')}</ul></details>
+                <div class="p-3 rounded-lg bg-sky-50 border-l-4 border-sky-300"><strong class="text-sky-700">🙏 Oración Final:</strong><p class="mt-1 text-gray-700 italic">${c.oracionFinal || ''}</p></div>
+                ${isAdmin ? `<button onclick="window.app.editClase('${c.id}')" class="mt-2 w-full bg-yellow-400 text-white py-2 rounded-lg font-semibold">Editar</button>` : ''}
+            </div>`).join('');
+        if (isAdmin) {
+            $('#admin-clases-list').innerHTML = data.clases.map(c => `<div class="p-2 border-b flex justify-between items-center"><span>${c.titulo}</span><div><button onclick="window.app.editClase('${c.id}')" class="text-xs text-blue-600 mr-2">Editar</button><button onclick="window.app.deleteClase('${c.id}')" class="text-xs text-red-600">Borrar</button></div></div>`).join('');
+        }
+    }
+    
+    function renderPeliculas() {
+        const featuredGrid = $('#peliculas-destacadas-grid');
+        const categoryGrid = $('#peliculas-categoria-grid');
+        const mainGrid = $('#peliculas-grid');
+        const searchInput = $('#movie-search-input').value.toLowerCase();
+        
+        // Set titles from data, with fallbacks
+        $('#peliculas-destacadas-title').textContent = data.home.movieSection1Title || 'Destacadas';
+        $('#peliculas-categoria-title').textContent = data.home.movieSection2Title || 'Categoría Especial';
+        $('#peliculas-catalogo-title').textContent = data.home.movieSection3Title || 'Catálogo Completo';
+
+        const allMovies = data.peliculas.filter(p => p.titulo.toLowerCase().includes(searchInput));
+
+        const destacadasMovies = allMovies.filter(p => p.section === 'destacadas');
+        const categoryMovies = allMovies.filter(p => p.section === 'categoria');
+        const remainingMovies = allMovies.filter(p => p.section === 'catalogo' || !p.section);
+
+        // Render Row 1: Destacadas (round posters)
+        $('#peliculas-destacadas-title').style.display = destacadasMovies.length > 0 ? 'block' : 'none';
+        featuredGrid.innerHTML = destacadasMovies.map(p => `
+            <div class="movie-poster-round-wrapper relative" id="pelicula-destacada-${p.id}">
+                <a href="${p.url}" target="_blank" rel="noopener noreferrer">
+                    <img src="${p.imageUrl}" class="movie-poster-round" alt="${p.titulo}" loading="lazy">
+                    <p>${p.titulo}</p>
+                </a>
+                ${isAdmin ? `<div class="admin-movie-controls">
+                    <button onclick="window.app.editPelicula('${p.id}')" class="edit-btn"><i class="fas fa-pencil-alt"></i></button>
+                    <button onclick="window.app.deletePelicula('${p.id}')" class="delete-btn"><i class="fas fa-trash"></i></button>
+                </div>` : ''}
+            </div>
+        `).join('');
+
+        // Render Row 2: Category
+        $('#peliculas-categoria-title').style.display = categoryMovies.length > 0 ? 'block' : 'none';
+        categoryGrid.innerHTML = categoryMovies.map(p => `
+            <div class="movie-scroll-item">
+                <div class="movie-poster-aspect" id="pelicula-cat-${p.id}">
+                    <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="movie-poster-card">
+                        <img src="${p.imageUrl}" alt="${p.titulo}" loading="lazy">
+                        <div class="overlay"></div>
+                        <p class="title">${p.titulo}</p>
+                    </a>
+                    ${isAdmin ? `<div class="admin-movie-controls">
+                        <button onclick="window.app.editPelicula('${p.id}')" class="edit-btn"><i class="fas fa-pencil-alt"></i></button>
+                        <button onclick="window.app.deletePelicula('${p.id}')" class="delete-btn"><i class="fas fa-trash"></i></button>
+                    </div>` : ''}
+                </div>
+            </div>
+        `).join('');
+
+        // Render Row 3: Main Catalog
+        $('#peliculas-catalogo-title').style.display = remainingMovies.length > 0 ? 'block' : 'none';
+        mainGrid.innerHTML = remainingMovies.map(p => `
+            <div class="movie-poster-aspect" id="pelicula-${p.id}">
+                <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="movie-poster-card">
+                    <img src="${p.imageUrl}" alt="${p.titulo}" loading="lazy">
+                    <div class="overlay"></div>
+                    <p class="title">${p.titulo}</p>
+                </a>
+                ${isAdmin ? `<div class="admin-movie-controls">
+                    <button onclick="window.app.editPelicula('${p.id}')" class="edit-btn"><i class="fas fa-pencil-alt"></i></button>
+                    <button onclick="window.app.deletePelicula('${p.id}')" class="delete-btn"><i class="fas fa-trash"></i></button>
+                </div>` : ''}
+            </div>
+        `).join('');
+
+
+        if (allMovies.length === 0 && searchInput) {
+            mainGrid.innerHTML = `<p class="col-span-full text-center text-gray-500">No se encontraron películas para "${searchInput}".</p>`;
+             $('#peliculas-catalogo-title').style.display = 'block';
+        } else if (allMovies.length === 0) {
+            mainGrid.innerHTML = `<p class="col-span-full text-center text-gray-500">No hay películas para mostrar.</p>`;
+            $('#peliculas-catalogo-title').style.display = 'block';
+        }
+
+        if (isAdmin) {
+            $('#admin-peliculas-list').innerHTML = data.peliculas.map(p => `<div class="p-2 border-b flex justify-between items-center"><span>${p.titulo}</span><div><button onclick="window.app.editPelicula('${p.id}')" class="text-xs text-blue-600 mr-2">Editar</button><button onclick="window.app.deletePelicula('${p.id}')" class="text-xs text-red-600">Borrar</button></div></div>`).join('');
+        }
+    }
+    
+    function renderQuizLevels() {
+        $('#quiz-levels').innerHTML = [0, 1, 2].map(l => `<button onclick="window.app.selectLevel(${l})" class="level-btn px-4 py-2 rounded-lg bg-gray-200 text-sm ${currentLevel === l ? 'active' : ''}">Nivel ${l + 1}</button>`).join('');
+        renderQuiz();
+    }
+
+    function renderQuiz() {
+        const container = $('#quiz-container');
+        const levelData = data.quiz[currentLevel];
+        
+        if (!levelData || levelData.length === 0) {
+            container.innerHTML = `<p class="text-center text-gray-500">Próximamente... ¡Preguntas para este nivel!</p>`;
+            return;
+        }
+
+        switch (quizState) {
+            case 'start':
+                const highScore = localStorage.getItem(`quiz_highscore_${currentLevel}`) || 0;
+                container.innerHTML = `
+                    <div class="text-center p-4">
+                        <h3 class="title-font text-2xl text-[#4ecdc4]">Nivel ${currentLevel + 1}</h3>
+                        <p class="text-gray-600 mt-2 mb-4">¡Demuestra lo que sabes!</p>
+                        <p class="text-lg font-bold mb-6">Máximo puntaje: <span class="text-yellow-500">${highScore} / ${levelData.length}</span></p>
+                        <button onclick="window.app.startQuiz()" class="w-full bg-green-500 text-white font-bold py-3 rounded-lg text-lg transition-transform hover:scale-105">¡Empezar!</button>
+                    </div>`;
+                break;
+
+            case 'playing':
+                const q = levelData[currentQuiz];
+                container.innerHTML = `
+                    <div class="text-sm text-gray-500 mb-2">Pregunta ${currentQuiz + 1} de ${levelData.length}</div>
+                    <p class="font-bold text-lg mb-4">${q.p}</p>
+                    <div id="quiz-options-container">
+                        ${q.o.map((opt, i) => `<div class="quiz-option" onclick="window.app.checkAnswer(${i}, this)">${opt}</div>`).join('')}
+                    </div>
+                    <div class="mt-4 font-bold text-xl text-center">Puntaje: ${score}</div>
+                `;
+                break;
+
+            case 'failed':
+                const failed_q = levelData[currentQuiz];
+                const correctAnswerText = failed_q.o[failed_q.r];
+                container.innerHTML = `
+                    <div class="text-center p-4">
+                        <h3 class="title-font text-2xl text-red-500">¡Oh no!</h3>
+                        <p class="text-gray-600 mt-2 mb-4">La respuesta correcta era:</p>
+                        <p class="text-lg font-bold text-green-600 mb-6 p-3 bg-green-100 rounded-lg">${correctAnswerText}</p>
+                        <button onclick="window.app.restartLevel()" class="w-full bg-blue-500 text-white font-bold py-3 rounded-lg text-lg transition-transform hover:scale-105">Intentar de Nuevo</button>
+                    </div>`;
+                break;
+
+            case 'level_complete':
+                container.innerHTML = `
+                    <div class="text-center p-4">
+                        <h3 class="title-font text-2xl text-green-500">¡Nivel ${currentLevel + 1} Completado!</h3>
+                        <p class="text-gray-600 mt-2 mb-4">Tu puntaje fue:</p>
+                        <p class="text-4xl font-bold text-yellow-500 mb-6">${score} / ${levelData.length}</p>
+                        <button onclick="window.app.nextLevel()" class="w-full bg-green-500 text-white font-bold py-3 rounded-lg text-lg transition-transform hover:scale-105">¡Siguiente Nivel!</button>
+                    </div>`;
+                break;
+
+             case 'game_complete':
+                container.innerHTML = `
+                    <div class="text-center p-4">
+                        <h3 class="title-font text-3xl text-yellow-500">¡FELICITACIONES!</h3>
+                        <p class="text-gray-600 mt-2 mb-4">¡Has completado todos los niveles!</p>
+                        <p class="premio-icon text-6xl my-4">🎉🏆🎉</p>
+                        <button onclick="window.app.selectLevel(0)" class="w-full bg-blue-500 text-white font-bold py-3 rounded-lg text-lg transition-transform hover:scale-105">Jugar de Nuevo</button>
+                    </div>`;
+                break;
+        }
+    }
+
+    function renderAsistencia() {
+        const dateStr = currentDate.toISOString().split('T')[0];
+        const niños = data.attendance[dateStr]?.niños || [];
+        const list = $('#asistencia-list');
+        list.innerHTML = niños.length === 0 ? '<p class="text-center text-gray-600">No hay niños hoy</p>' : niños.map((nombre, i) => `
+            <div class="asistencia-item"><span>${nombre}</span>${isAdmin ? `<button onclick="window.app.removeAlumno(${i})" class="text-red-500 font-bold">X</button>` : ''}</div>
+        `).join('');
+    }
+
+    function showSection(id) {
+        $$('.section').forEach(s => s.classList.remove('active'));
+        $(`#${id}`).classList.add('active');
+        $$('.nav-btn, .fab-home, .fab-stats').forEach(b => b.classList.remove('active'));
+        const btn = $(`[data-section="${id}"]`);
+        if(btn) btn.classList.add('active');
+        if (id === 'quiz') renderQuizLevels();
+        if (id === 'asistencia') renderAsistencia();
+        if (id === 'estadisticas') updateStats();
+        if (id === 'peliculas') renderPeliculas();
+    }
+
+    function updateDateDisplay() {
+        $('#current-date').textContent = currentDate.toLocaleString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    function changeDate(days) {
+        currentDate.setDate(currentDate.getDate() + days);
+        updateDateDisplay();
+        renderAsistencia();
+    }
+    
+    function updateAdminUI() {
+        $('#admin-panel').classList.toggle('active', isAdmin);
+        $('#stats-btn').style.display = isAdmin ? 'flex' : 'none';
+        $('#admin-login-view').classList.toggle('hidden', isAdmin);
+        $('#admin-logout-view').classList.toggle('hidden', !isAdmin);
+        renderClases();
+        renderPeliculas();
+        renderAsistencia();
+        renderHome();
+    }
+    
+    function toggleAdminModal(show) {
+        $('#admin-modal').classList.toggle('hidden', !show);
+    }
+    
+    function updateStats() {
+        const allKids = new Set(), last7Days = {};
+        let totalAttendance = 0;
+        const today = new Date(); today.setHours(0,0,0,0);
+        const sevenDaysAgo = new Date(today); sevenDaysAgo.setDate(today.getDate() - 6);
+
+        Object.entries(data.attendance).forEach(([dateStr, d]) => {
+            const date = new Date(dateStr + 'T00:00:00');
+            const kids = d.niños || [];
+            totalAttendance += kids.length;
+            kids.forEach(k => allKids.add(k));
+            if (date >= sevenDaysAgo && date <= today) {
+                kids.forEach(k => { last7Days[k] = (last7Days[k] || 0) + 1; });
+            }
+        });
+        
+        const todayStr = new Date().toISOString().split('T')[0];
+        const todayCount = data.attendance[todayStr]?.niños.length || 0;
+        const avg = Object.keys(data.attendance).length > 0 ? (totalAttendance / Object.keys(data.attendance).length).toFixed(1) : 0;
+        
+        let winner = null, winnerCount = 0;
+        if (Object.keys(last7Days).length > 0) {
+            winner = Object.keys(last7Days).reduce((a, b) => last7Days[a] > last7Days[b] ? a : b);
+            winnerCount = last7Days[winner];
+        }
+
+        $('#stats-summary').innerHTML = `<div class="bg-gray-100 p-2 rounded-lg"><strong>${todayCount}</strong><br/>hoy</div><div class="bg-gray-100 p-2 rounded-lg"><strong>${allKids.size}</strong><br/>únicos</div><div class="bg-gray-100 p-2 rounded-lg"><strong>${avg}</strong><br/>promedio</div>`;
+        
+        $('#premio-semanal').innerHTML = winner ? `<p class="text-3xl font-bold text-[#ff6b6b]">${winner}</p><p class="text-xl text-yellow-500">(${winnerCount} asistencias)</p><p class="premio-icon mt-2">🌟</p><button onclick="window.app.announceWinner('${winner}', ${winnerCount})" class="mt-4 bg-yellow-500 text-white px-4 py-2 rounded-lg w-full font-bold">Anunciar Ganador</button>` : `<p class="text-gray-500">No hay datos suficientes.</p>`;
+
+        if (attendanceChart) attendanceChart.destroy();
+        const chartCtx = $('#chart-asistencia')?.getContext('2d');
+        if (chartCtx) {
+            attendanceChart = new Chart(chartCtx, { type: 'bar', data: { labels: ['Hoy', 'Promedio'], datasets: [{ label: 'Niños', data: [todayCount, avg], backgroundColor: ['#ff9ff3', '#ffd93d'] }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } } });
+        }
+    }
+    
+    async function generateAndSetDevotional() {
+        const generateBtn = $('#generate-devotional-btn');
+        const localAi = getAiClient();
+        if (!localAi) return;
+
+        generateBtn.disabled = true;
+        generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando...';
+        try {
+             const response = await localAi.models.generateContent({
+                model: 'gemini-2.5-flash',
+                contents: `Genera un devocional cristiano corto para niños de 4 a 10 años. El tema debe ser simple y relevante para ellos (ej: compartir, obedecer a los padres, el amor de Dios, la creación, decir la verdad). La respuesta debe ser un JSON con: "title" (string, un título creativo y simple), "verse" (string, en formato "Libro Capítulo:Versículo"), "reflection" (string, una reflexión de 2 párrafos cortos y fáciles de entender), y "prayer" (string, una oración muy corta y sencilla).`,
+                config: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: Type.OBJECT,
+                        properties: {
+                            title: { type: Type.STRING },
+                            verse: { type: Type.STRING },
+                            reflection: { type: Type.STRING },
+                            prayer: { type: Type.STRING }
+                        },
+                        required: ["title", "verse", "reflection", "prayer"],
+                    },
+                },
+            });
+            const devotional = JSON.parse(response.text.trim());
+            const fullText = `Versículo: ${devotional.verse}\n\n${devotional.reflection}\n\nOración:\n${devotional.prayer}`;
+            $('#home-title-edit').value = devotional.title;
+            $('#devotional-text-edit').value = fullText;
+            $('#home-message-edit').value = "Devocional de hoy: " + devotional.title;
+            alert('¡Devocional generado! Revísalo y guárdalo.');
+        } catch (err) {
+            console.error("Gemini Devotional Error:", err);
+            alert("No se pudo generar el devocional. Inténtalo de nuevo.");
+        } finally {
+            generateBtn.disabled = false;
+            generateBtn.innerHTML = '<i class="fas fa-magic"></i> IA (Texto)';
+        }
+    }
+
+    async function generateAndDownloadAudio() {
+        const generateBtn = $('#generate-and-download-audio-btn');
+        const devotionalText = $('#devotional-text-edit').value.trim();
+        
+        if (!devotionalText) {
+            alert('Por favor, escribe o genera el texto del devocional primero.');
+            return;
+        }
+
+        const localAi = getAiClient();
+        if (!localAi) return;
+
+        generateBtn.disabled = true;
+        generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando audio...';
+
+        try {
+            const response = await localAi.models.generateContent({
+                model: "gemini-2.5-flash-preview-tts",
+                contents: [{ parts: [{ text: `Lee el siguiente devocional de manera calmada y amigable para niños: ${devotionalText}` }] }],
+                config: {
+                    responseModalities: [Modality.AUDIO],
+                    speechConfig: {
+                        voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } },
+                    },
+                },
+            });
+            
+            const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+            if (!base64Audio) {
+                throw new Error("La respuesta de la IA no contenía datos de audio.");
+            }
+
+            const base64ToBytes = (base64) => {
+                const binaryString = window.atob(base64);
+                const len = binaryString.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) {
+                    bytes[i] = binaryString.charCodeAt(i);
+                }
+                return bytes;
+            };
+
+            const pcmData = base64ToBytes(base64Audio);
+            
+            const sampleRate = 24000;
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            
+            const writeString = (view, offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            const createWavBlob = (pcmData, numChannels, sampleRate, bitsPerSample) => {
+                const dataSize = pcmData.length;
+                const buffer = new ArrayBuffer(44 + dataSize);
+                const view = new DataView(buffer);
+            
+                const blockAlign = (numChannels * bitsPerSample) / 8;
+                const byteRate = sampleRate * blockAlign;
+            
+                writeString(view, 0, 'RIFF');
+                view.setUint32(4, 36 + dataSize, true);
+                writeString(view, 8, 'WAVE');
+                writeString(view, 12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true);
+                view.setUint16(22, numChannels, true);
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, byteRate, true);
+                view.setUint16(32, blockAlign, true);
+                view.setUint16(34, bitsPerSample, true);
+                writeString(view, 36, 'data');
+                view.setUint32(40, dataSize, true);
+            
+                new Uint8Array(buffer, 44).set(pcmData);
+            
+                return new Blob([view], { type: 'audio/wav' });
+            };
+
+            const wavBlob = createWavBlob(pcmData, numChannels, sampleRate, bitsPerSample);
+
+            const url = URL.createObjectURL(wavBlob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            const title = $('#home-title-edit').value.trim().replace(/[^a-z0-9]/gi, '_').toLowerCase();
+            a.download = `devocional_${title || 'generado'}.wav`;
+            document.body.appendChild(a);
+            a.click();
+            
+            setTimeout(() => {
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            }, 100);
+
+            alert('La descarga del audio ha comenzado. Ahora puedes subir el archivo .wav manualmente usando la "Opción 2".');
+
+        } catch (err) {
+            console.error("Error generando audio con IA:", err);
+            alert("No se pudo generar el audio. Revisa la consola para más detalles.");
+        } finally {
+            generateBtn.disabled = false;
+            generateBtn.innerHTML = '<i class="fas fa-microphone-alt"></i> Generar y Descargar';
+        }
+    }
+
+    function toggleDevotionalAudio() {
+        const player = $('#main-audio-player');
+        const icon = $('#devotional-audio-btn i');
+        if (player.paused) {
+            player.play();
+            icon.className = 'fas fa-pause-circle';
+        } else {
+            player.pause();
+            icon.className = 'fas fa-play-circle';
+        }
+    }
+
+    window.app = {
+        selectLevel: (level) => { currentLevel = level; quizState = 'start'; renderQuizLevels(); },
+        startQuiz: () => { score = 0; currentQuiz = 0; quizState = 'playing'; renderQuiz(); },
+        restartLevel: () => { quizState = 'start'; renderQuiz(); },
+        checkAnswer: (selectedIndex, element) => {
+            const levelData = data.quiz[currentLevel];
+            const correctAnswerIndex = levelData[currentQuiz].r;
+            $$('#quiz-options-container .quiz-option').forEach(opt => opt.classList.add('disabled'));
+
+            if (selectedIndex === correctAnswerIndex) {
+                element.classList.add('correct');
+                score++;
+                setTimeout(() => {
+                    currentQuiz++;
+                    if (currentQuiz >= levelData.length) {
+                        const highScore = localStorage.getItem(`quiz_highscore_${currentLevel}`) || 0;
+                        if (score > highScore) {
+                            localStorage.setItem(`quiz_highscore_${currentLevel}`, score);
+                        }
+                        quizState = 'level_complete';
+                    }
+                    renderQuiz();
+                }, 1000);
+            } else {
+                element.classList.add('incorrect');
+                if ($$('#quiz-options-container .quiz-option')[correctAnswerIndex]) {
+                    $$('#quiz-options-container .quiz-option')[correctAnswerIndex].classList.add('correct');
+                }
+                setTimeout(() => {
+                    quizState = 'failed';
+                    renderQuiz();
+                }, 1500);
+            }
+        },
+        nextLevel: () => {
+            currentLevel++;
+            if (currentLevel >= data.quiz.filter(level => level.length > 0).length) {
+                quizState = 'game_complete';
+            } else {
+                quizState = 'start';
+            }
+            renderQuizLevels();
+        },
+        scrollToElement: (elementId) => {
+            const el = document.getElementById(elementId);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        },
+        removeAlumno: async (i) => { const dateStr = currentDate.toISOString().split('T')[0]; const docRef = db.collection('asistencia').doc(dateStr); const doc = await docRef.get(); if (doc.exists) { const niños = doc.data().niños || []; niños.splice(i, 1); await docRef.update({ niños }); } },
+        editClase: async (id) => { 
+            const c = data.clases.find(x => x.id === id);
+            const updated = {
+                titulo: prompt('Título', c.titulo) || c.titulo,
+                oracionInicio: prompt('Oración Inicio', c.oracionInicio) || c.oracionInicio,
+                historia: prompt('Historia', c.historia) || c.historia,
+                explicacion: prompt('Explicación', c.explicacion) || c.explicacion,
+                versiculo: prompt('Versículo', c.versiculo) || c.versiculo,
+                preguntas: (prompt('Preguntas (separadas por ;)', (c.preguntas || []).join(';')) || '').split(';').map(p => p.trim()).filter(p => p),
+                actividades: (prompt('Actividades (separadas por ;)', (c.actividades || []).join(';')) || '').split(';').map(a => a.trim()).filter(a => a),
+                oracionFinal: prompt('Oración Final', c.oracionFinal) || c.oracionFinal,
+            };
+            await db.collection('clases').doc(id).update(updated); 
+        },
+        deleteClase: async (id) => { if (confirm('¿Borrar clase?')) await db.collection('clases').doc(id).delete(); },
+        editPelicula: async (id) => { 
+            const p = data.peliculas.find(x => x.id === id);
+            if (!p) { console.error("Película no encontrada:", id); return; }
+
+            const newTitulo = prompt('Título de la película', p.titulo);
+            if (newTitulo === null) return;
+
+            const newUrl = prompt('URL de la película', p.url);
+            if (newUrl === null) return;
+
+            const newImageUrl = prompt('URL de la imagen del póster', p.imageUrl);
+            if (newImageUrl === null) return;
+
+            const newCategory = prompt('Categoría', p.category || 'General');
+            if (newCategory === null) return;
+            
+            let currentSectionNum = '3';
+            if (p.section === 'destacadas') currentSectionNum = '1';
+            if (p.section === 'categoria') currentSectionNum = '2';
+
+            const sectionPromptText = `¿En qué sección quieres mostrarla?\n\n1: ${data.home.movieSection1Title || 'Destacadas'}\n2: ${data.home.movieSection2Title || 'Categoría Especial'}\n3: ${data.home.movieSection3Title || 'Catálogo'}`;
+            const sectionInput = prompt(sectionPromptText, currentSectionNum);
+            if (sectionInput === null) return;
+
+            let newSection;
+            switch(sectionInput) {
+                case '1': newSection = 'destacadas'; break;
+                case '2': newSection = 'categoria'; break;
+                case '3': newSection = 'catalogo'; break;
+                default: newSection = p.section || 'catalogo'; alert('Selección inválida. No se cambió la sección.');
+            }
+            
+            const updatedData = {
+                titulo: newTitulo.trim(),
+                url: newUrl.trim(),
+                imageUrl: newImageUrl.trim(),
+                category: newCategory.trim(),
+                section: newSection
+            };
+
+            if (updatedData.titulo && updatedData.url && updatedData.imageUrl && updatedData.category) {
+                await db.collection('peliculas').doc(id).update(updatedData);
+                alert('Película actualizada.');
+            } else {
+                alert('Todos los campos son requeridos. No se guardaron los cambios.');
+            }
+        },
+        deletePelicula: async (id) => { if (confirm('¿Borrar película?')) await db.collection('peliculas').doc(id).delete(); },
+        announceWinner: (winner, count) => { $('#winner-name').textContent = winner; $('#winner-count').textContent = `con ${count} asistencias`; $('#winner-overlay').classList.replace('hidden', 'flex'); },
+    };
+    
+    $$('[data-section]').forEach(el => el.addEventListener('click', () => showSection(el.dataset.section)));
+    $('#admin-btn').addEventListener('click', () => toggleAdminModal(true));
+    $('#cancel-login-btn').addEventListener('click', () => toggleAdminModal(false));
+    $('#close-admin-modal-btn').addEventListener('click', () => toggleAdminModal(false));
+    $('#login-btn').addEventListener('click', () => { if ($('#admin-pass').value === ADMIN_PASS) { isAdmin = true; toggleAdminModal(false); $('#admin-pass').value = ''; updateAdminUI(); } else { alert('Contraseña incorrecta'); } });
+    $('#logout-btn').addEventListener('click', () => { isAdmin = false; toggleAdminModal(false); updateAdminUI(); });
+    $('#prev-date-btn').addEventListener('click', () => changeDate(-1));
+    $('#next-date-btn').addEventListener('click', () => changeDate(1));
+    $('#add-alumno-btn').addEventListener('click', async () => { const nombre = $('#nuevo-alumno').value.trim(); if (!nombre) return; const dateStr = currentDate.toISOString().split('T')[0]; await db.collection('asistencia').doc(dateStr).set({ niños: firebase.firestore.FieldValue.arrayUnion(nombre) }, { merge: true }); $('#nuevo-alumno').value = ''; });
+    $('#save-home-btn').addEventListener('click', async () => { 
+        await db.collection('home').doc('config').update({ 
+            title: $('#home-title-edit').value, 
+            devotional: $('#devotional-text-edit').value, 
+            message: $('#home-message-edit').value,
+            audioUrl: $('#audio-url-edit').value.trim() || null
+        }); 
+        alert('¡Guardado!'); 
+    });
+    $('#add-clase-btn').addEventListener('click', async () => { const titulo = prompt('Título'); if(titulo) await db.collection('clases').add({ titulo, oracionInicio: '', historia: '', explicacion: '', versiculo: '', preguntas: [], actividades: [], oracionFinal: '' }); });
+    $('#add-pelicula-btn').addEventListener('click', async () => { 
+        const titulo = prompt('Título de la película'); 
+        if (!titulo || titulo.trim() === "") return;
+
+        const url = prompt('URL de la película'); 
+        if (!url || url.trim() === "") return;
+
+        const imageUrl = prompt('URL de la imagen del póster'); 
+        if (!imageUrl || imageUrl.trim() === "") return;
+
+        const category = prompt('Categoría (ej: Disney, DreamWorks)');
+        if (!category || category.trim() === "") return;
+        
+        const sectionPromptText = `¿En qué sección quieres añadirla?\n\n1: ${data.home.movieSection1Title || 'Destacadas'}\n2: ${data.home.movieSection2Title || 'Categoría Especial'}\n3: ${data.home.movieSection3Title || 'Catálogo'}`;
+        const sectionInput = prompt(sectionPromptText, "3");
+        let section;
+        switch(sectionInput) {
+            case '1': section = 'destacadas'; break;
+            case '2': section = 'categoria'; break;
+            case '3': section = 'catalogo'; break;
+            default: alert('Selección inválida. La película se añadirá al catálogo general.'); section = 'catalogo';
+        }
+        
+        try {
+            await db.collection('peliculas').add({titulo: titulo.trim(), url: url.trim(), imageUrl: imageUrl.trim(), category: category.trim(), section}); 
+            alert('¡Película añadida!');
+        } catch(e) {
+            console.error("Error al añadir película:", e);
+            alert('No se pudo añadir la película.');
+        }
+    });
+    $('#reload-btn').addEventListener('click', () => { setupListeners(); alert('¡Datos actualizados!'); });
+    $('#close-winner-btn').addEventListener('click', () => $('#winner-overlay').classList.replace('flex', 'hidden'));
+    
+    $('#main-audio-player').addEventListener('play', () => { $('#devotional-audio-btn i').className = 'fas fa-pause-circle'; });
+    $('#main-audio-player').addEventListener('pause', () => { $('#devotional-audio-btn i').className = 'fas fa-play-circle'; });
+    $('#main-audio-player').addEventListener('ended', () => { $('#devotional-audio-btn i').className = 'fas fa-play-circle'; });
+    $('#devotional-audio-btn').addEventListener('click', toggleDevotionalAudio);
+    $('#movie-search-input').addEventListener('input', renderPeliculas);
+
+    if ($('#generate-devotional-btn')) {
+      $('#generate-devotional-btn').addEventListener('click', generateAndSetDevotional);
+    }
+    
+    $('#save-movies-config-btn').addEventListener('click', async () => {
+        const updates = {
+            movieSection1Title: $('#movie-title1-edit').value.trim(),
+            movieSection2Title: $('#movie-title2-edit').value.trim(),
+            movieSection2Category: $('#movie-category2-edit').value.trim(),
+            movieSection3Title: $('#movie-title3-edit').value.trim()
+        };
+        await db.collection('home').doc('config').update(updates);
+        alert('¡Configuración de películas guardada!');
+    });
+
+    $('#audio-upload-input').addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const statusEl = $('#upload-status');
+        const urlInputEl = $('#audio-url-edit');
+        const uploadInput = event.target;
+
+        if (!file.type.startsWith('audio/')) {
+            statusEl.textContent = 'Por favor, selecciona un archivo de audio.';
+            statusEl.style.color = '#e53e3e';
+            uploadInput.value = '';
+            return;
+        }
+        if (file.size > 15 * 1024 * 1024) { // 15 MB limit
+            statusEl.textContent = 'El archivo es muy grande (máx 15MB).';
+            statusEl.style.color = '#e53e3e';
+            uploadInput.value = '';
+            return;
+        }
+
+        uploadInput.disabled = true;
+
+        const filePath = `devotional_audios/${new Date().toISOString()}_${file.name}`;
+        const fileRef = storage.ref(filePath);
+        const uploadTask = fileRef.put(file);
+
+        uploadTask.on('state_changed', 
+            (snapshot) => {
+                const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                statusEl.textContent = `Subiendo... ${Math.round(progress)}%`;
+                statusEl.style.color = '#4a5568';
+            }, 
+            (error) => {
+                console.error("Error al subir el audio:", error);
+                statusEl.textContent = 'Error al subir el archivo.';
+                statusEl.style.color = '#e53e3e';
+                uploadInput.disabled = false;
+                if (uploadInput) uploadInput.value = '';
+            }, 
+            () => {
+                uploadTask.snapshot.ref.getDownloadURL().then(async (downloadURL) => {
+                    await db.collection('home').doc('config').update({ audioUrl: downloadURL });
+                    urlInputEl.value = downloadURL;
+                    
+                    statusEl.style.color = '#38a169';
+                    statusEl.textContent = '¡Subido y guardado con éxito!';
+                    setTimeout(() => statusEl.textContent = '', 4000);
+                }).catch(err => {
+                    console.error("Error al obtener la URL de descarga:", err);
+                    statusEl.textContent = 'Error al obtener URL.';
+                    statusEl.style.color = '#e53e3e';
+                }).finally(() => {
+                     uploadInput.disabled = false;
+                     if (uploadInput) uploadInput.value = '';
+                });
+            }
+        );
+    });
+
+    $('#add-clase-ai-btn').addEventListener('click', () => $('#gemini-modal').classList.remove('hidden'));
+    $('#gemini-cancel-btn').addEventListener('click', () => $('#gemini-modal').classList.add('hidden'));
+    $('#gemini-generate-btn').addEventListener('click', async () => {
+        const topic = $('#gemini-topic').value.trim();
+        const errorEl = $('#gemini-error');
+        const generateBtn = $('#gemini-generate-btn');
+        if (!topic) { errorEl.textContent = 'Por favor, introduce un tema.'; errorEl.classList.remove('hidden'); return; }
+        
+        errorEl.classList.add('hidden');
+        generateBtn.disabled = true;
+        generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando...';
+        
+        const localAi = getAiClient();
+        if (!localAi) {
+            generateBtn.disabled = false;
+            generateBtn.innerHTML = 'Generar';
+            return;
+        }
+
+        try {
+            const response = await localAi.models.generateContent({
+                model: 'gemini-2.5-flash',
+                contents: `Genera el contenido para una clase de escuela bíblica para niños de 3-6 años sobre: "${topic}". La respuesta debe ser un JSON con: "titulo" (string), "oracionInicio" (string), "historia" (string, 3-5 frases), "explicacion" (string, 2-3 frases), "versiculo" (string), "preguntas" (array de 3 strings), "actividades" (array de 2 strings), y "oracionFinal" (string).`,
+                config: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: Type.OBJECT,
+                        properties: {
+                            titulo: { type: Type.STRING },
+                            oracionInicio: { type: Type.STRING },
+                            historia: { type: Type.STRING },
+                            explicacion: { type: Type.STRING },
+                            versiculo: { type: Type.STRING },
+                            preguntas: { type: Type.ARRAY, items: { type: Type.STRING } },
+                            actividades: { type: Type.ARRAY, items: { type: Type.STRING } },
+                            oracionFinal: { type: Type.STRING }
+                        },
+                        required: ["titulo", "oracionInicio", "historia", "explicacion", "versiculo", "preguntas", "actividades", "oracionFinal"],
+                    },
+                },
+            });
+            const content = JSON.parse(response.text.trim());
+            await db.collection('clases').add(content);
+            alert('¡Clase generada y guardada!');
+            $('#gemini-modal').classList.add('hidden');
+            $('#gemini-topic').value = '';
+        } catch (err) {
+            console.error("Gemini Error:", err);
+            errorEl.textContent = "No se pudo generar el contenido. Inténtalo de nuevo.";
+            errorEl.classList.remove('hidden');
+        } finally {
+            generateBtn.disabled = false;
+            generateBtn.innerHTML = 'Generar';
+        }
+    });
+
+    $('#generate-and-download-audio-btn').addEventListener('click', generateAndDownloadAudio);
+    
+    setInterval(() => {
+        console.log("Sincronizando datos en segundo plano...");
+        setupListeners();
+    }, 2 * 60 * 1000);
+
+    window.onload = initApp;
+</script>
+</body>
+</html>
